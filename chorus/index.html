@@ -87,6 +87,32 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
 </section>
 
 <style>
+.inf{margin-top:20px;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px 22px;display:grid;gap:14px}
+.inf h2{font-size:34px;font-style:italic}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.inf input[type=url]{flex:1 1 280px;background:var(--bg);border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 16px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--rule);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--dim)}
+.chip b{color:var(--ink);font-weight:600}
+#yt{width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:12px;display:none}
+</style>
+<section class="wrap" aria-labelledby="infh"><div class="inf">
+  <div><h2 id="infh">Sing like a song</h2>
+  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Give the choir something to listen to and it takes on that song's key, chords, tempo, energy and texture. A bright synth track adds an airy arpeggio on the beat. A loud, distorted one adds a gritty power-chord layer. A song file is the most accurate. A YouTube link plays here while the microphone listens, so use speakers rather than headphones. You can also just talk, sing or hum.</p></div>
+  <div class="row"><input type="url" id="ytu" placeholder="Paste a YouTube link" aria-label="YouTube link"><button class="photo" id="ytgo">Play and listen</button></div>
+  <iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>
+  <div class="row">
+    <label class="photo">Use a song file<input type="file" id="song" accept="audio/*,video/*"></label>
+    <button class="photo" id="mic">Listen with the mic</button>
+    <button class="photo" id="stopref">Stop listening</button>
+    <label class="ctl">Song volume<input id="songvol" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+    <label class="ctl">Influence<input id="inf" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  </div>
+  <div class="chips" id="chips"><span class="chip">Not listening yet</span></div>
+  <audio id="songel" playsinline></audio>
+</div></section>
+
+<style>
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden;margin-top:22px}
 .how div{background:var(--bg);padding:20px 22px}
 .how h3{font-size:30px;font-style:italic;margin-bottom:4px}
@@ -125,8 +151,12 @@ const VOW = {oo:[320, 800, 2400], oh:[500, 900, 2450], ah:[760, 1220, 2700]};
 
 let W = 0, H = 0, dpr = 1, source = null, ac, bus, wet, dry, analyser, parts = [], drone, still = null;
 const st = {vol:0.75, space:0.6, hold:0.6, L:0.5, S:0.3, M:0, hist:new Array(12).fill(0), cols:new Array(12).fill(0).map(() => [0, 0, 0]),
-            chord:null, pending:null, pendingT:0, top:[], label:'', sub:'', Mslow:0, mx:0.5, my:0.5, mhue:0, bloom:0, lastAcc:0, rings:[], keyc:null, degree:0, lastProg:0};
+            chord:null, pending:null, pendingT:0, top:[], label:'', sub:'', Mslow:0, mx:0.5, my:0.5, mhue:0, bloom:0, lastAcc:0, rings:[], keyc:null, degree:0, lastProg:0, nextArp:0, arpI:0};
 let prevLuma = null;
+const ref = {on:false, kind:'', inf:0.7, an:null, songOut:null, mediaSrc:null, chroma:new Float32Array(12), fast:new Float32Array(12), prevSpec:null,
+             energy:0, rmsMax:0.05, bright:0.5, grit:0, bpm:0, onsets:[], fluxAvg:0, lastOn:0, beat:0, keyRoot:0, keyMinor:false, chordRoot:0, chordMinor:false};
+let micStream = null, micSrc = null;
+const MAJ = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88], MIN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
 
 const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
 ro.observe(cv);
@@ -173,6 +203,15 @@ function buildAudio(){
     makePart('Descant', 69, 86, 0, true),
     makePart('Lead', 60, 90, 0, true)
   ];
+  // grit: distorted power chords that come in for loud, gritty songs
+  const shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) curve[i] = Math.tanh((i / 512 - 1) * 6);
+  shaper.curve = curve;
+  const plp = ac.createBiquadFilter(), pg = ac.createGain(); plp.type = 'lowpass'; plp.frequency.value = 2600; pg.gain.value = 0;
+  const pw = [0, 7, 12].map(() => { const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 110; gg.gain.value = 0.3; o.connect(gg); gg.connect(shaper); o.start(); return o; });
+  pw[1].detune.value = 6;
+  shaper.connect(plp); plp.connect(pg); pg.connect(dry); pg.connect(pre);
+  st.power = {pw, pg};
   const ld = parts[5]; ld.out.disconnect();
   if (ac.createStereoPanner) { ld.pan = ac.createStereoPanner(); ld.out.connect(ld.pan); ld.pan.connect(bus); } else ld.out.connect(bus);
   // the low hum: two sines a breath apart, so it beats and trembles
@@ -246,24 +285,27 @@ function applyChord(c){
     p.midi = m;
     p.oscs.forEach(o => o.frequency.setTargetAtTime(mtof(m), t, glide));
   });
+  if (st.power) { const pm = nearest(c.root, 40, 51, 45); st.power.pw.forEach((o, i) => o.frequency.setTargetAtTime(mtof(pm + [0, 7, 12][i]), t, 0.05)); }
   const dm = nearest(c.root, 31, 42, 36);
   drone.d1.frequency.setTargetAtTime(mtof(dm), t, 0.8); drone.d2.frequency.setTargetAtTime(mtof(dm) + 0.45, t, 0.8);
   drone.d3.frequency.setTargetAtTime(mtof(dm + 7), t, 0.8);
   st.chord = c;
   st.label = PC[c.root] + (c.q.minor ? ' minor' : c.q.name === 'open fifths' ? ' open' : ' major');
   if (c.deg) st.label += ' · ' + ['I','vi','IV','V','ii','iii'][c.deg];
-  st.sub = c.q.name + (c.second !== null ? ' · descant in ' + PC[rootOf(c.second)] : '');
+  st.sub = c.q.name + (c.second !== null ? ' · descant in ' + PC[rootOf(c.second)] : '') + (ref.on && ref.energy > 0.08 ? ' · with ' + ref.kind : '');
 }
 function voice(){
   // continuous: vowel, brightness, swell and tremble follow the light and motion every frame
   st.bloom *= 0.9;
-  const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7 + 0.3 * st.bloom + 0.45 * st.M, 0, 1);
-  st.tl.frequency.setTargetAtTime(1.5 + st.M * 9, t, 0.15); st.tg.gain.setTargetAtTime(Math.min(0.5, st.M * 1.8), t, 0.1);
+  const songOn = ref.on && ref.energy > 0.08, sI = songOn ? ref.inf : 0, M = Math.max(st.M, ref.energy * sI * 0.8);
+  const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7 * (1 - sI * 0.5) + ref.bright * sI * 0.6 + 0.3 * st.bloom + 0.45 * st.M, 0, 1);
+  if (songOn && ref.bpm > 50) { st.tl.frequency.setTargetAtTime(ref.bpm / 60 * (ref.energy > 0.55 ? 2 : 1), t, 0.2); st.tg.gain.setTargetAtTime(Math.min(0.5, Math.max(st.M * 1.8, 0.32 * ref.energy * sI)), t, 0.1); }
+  else { st.tl.frequency.setTargetAtTime(1.5 + st.M * 9, t, 0.15); st.tg.gain.setTargetAtTime(Math.min(0.5, st.M * 1.8), t, 0.1); }
   const shift = 0.85 + 0.35 * (source === vid ? 1 - st.mx : st.mx);
   const lerp = (a, b, x) => a + (b - a) * x;
   const F = v < 0.5 ? VOW.oo.map((f, i) => lerp(f, VOW.oh[i], v * 2)) : VOW.oh.map((f, i) => lerp(f, VOW.ah[i], (v - 0.5) * 2));
   const breath = 0.85 + 0.15 * Math.sin(t * 0.5);
-  const swell = (0.38 + 0.25 * clamp(st.S * 2, 0, 1) + 1.3 * st.M) * breath * (1 + 0.8 * st.bloom);
+  const swell = (0.38 + 0.25 * clamp(st.S * 2, 0, 1) + 1.3 * M) * breath * (1 + 0.8 * st.bloom);
   parts.forEach((p, k) => {
     if (k === 5) return;
     const sc = (p.female ? 1.18 : 1) * shift;
@@ -301,7 +343,7 @@ function accent(strength){
 
 // ---------- seeing ----------
 function analyse(){
-  if (!source) return;
+  if (!source) { if (ac && ref.on) harmony(0); return; }
   const sw = source.videoWidth || source.naturalWidth || source.width, sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw) return;
   const s = Math.max(64 / sw, 36 / sh);
@@ -333,20 +375,169 @@ function analyse(){
   st.hist = st.hist.map((v, i) => v + (hist[i] / tot - v) * k);
   st.cols = st.cols.map((c, i) => cols[i][3] ? c.map((v, j) => v + (cols[i][j] / cols[i][3] - v) * k) : c);
   if (!ac) return;
-  const c = pickChord(), now = performance.now();
+  harmony(Mraw);
+}
+function harmony(Mraw){
+  refAnalyse();
+  const now = performance.now(), songOn = ref.on && ref.energy > 0.08, drive = songOn && ref.inf >= 0.5;
+  let c = pickChord();
+  if (songOn && ref.inf > 0) {
+    if (drive) {                                      // sing the song's own chords
+      const q = ref.chordMinor ? {name:'minor', tones:[0, 7, 15, 10], minor:true} : {name:'major, add nine', tones:[0, 7, 16, 14], minor:false};
+      c = {...c, root:ref.chordRoot, q, key:'s' + ref.chordRoot + ref.chordMinor + c.second};
+    } else {                                          // colors still choose, but only chords from the song's key
+      const scale = (ref.keyMinor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(x => (ref.keyRoot + x) % 12);
+      let r = c.root, best = 99;
+      for (const pc of scale) { const d = Math.min(Math.abs(pc - c.root), 12 - Math.abs(pc - c.root)); if (d < best) { best = d; r = pc; } }
+      const deg = (r - ref.keyRoot + 12) % 12, mi = ref.keyMinor ? [0, 5, 7].includes(deg) : [2, 4, 9].includes(deg);
+      const q = mi ? {name:'minor', tones:[0, 7, 15, 10], minor:true} : {...c.q, minor:false, tones:c.q.tones.map(x => x % 12 === 3 ? x + 1 : x)};
+      c = {...c, root:r, q, key:'k' + r + mi + c.second};
+    }
+    if (ref.beat) { ref.beat = 0; st.bloom = Math.min(1, st.bloom + 0.35 * ref.energy * ref.inf); }
+  }
   if (st.chord && Mraw > 0.05 && Mraw - st.Mslow > 0.07 && now - st.lastAcc > 150) accent(clamp((Mraw - st.Mslow) * 5, 0.2, 1));
   if (!st.keyc) setKey(c);
   else if (c.key !== st.keyc.key) {
     if (!st.pending || st.pending.key !== c.key) { st.pending = c; st.pendingT = now; }
-    else if (now - st.pendingT > st.hold * 1000 * (1 - 0.75 * st.M)) { setKey(c); st.pending = null; }
+    else if (now - st.pendingT > (drive ? 220 : st.hold * 1000 * (1 - 0.75 * st.M))) { setKey(c); st.pending = null; }
   } else st.pending = null;
   // every strong move pushes the choir to the next chord in the key
-  if (st.M > 0.1 && Mraw - st.Mslow > 0.09 && now - st.lastProg > 200 + st.hold * 350) {
+  if (!drive && st.M > 0.1 && Mraw - st.Mslow > 0.09 && now - st.lastProg > 200 + st.hold * 350) {
     st.degree = (st.degree + 1 + (Math.random() < 0.35 ? 1 : 0)) % 6; applyChord(chordFor(st.keyc, st.degree)); st.lastProg = now;
   } else if (st.degree && st.M < 0.03 && now - st.lastProg > 2500) { st.degree = 0; applyChord(chordFor(st.keyc, 0)); st.lastProg = now; }
   lead();
   voice();
+  songLayers(now);
 }
+
+// ---------- listening to a song, a video or a voice ----------
+function corrRot(ch, prof, k){
+  let ma = 0, mb = 0; for (let i = 0; i < 12; i++) { ma += ch[(i + k) % 12]; mb += prof[i]; } ma /= 12; mb /= 12;
+  let num = 0, da = 0, db = 0; for (let i = 0; i < 12; i++) { const a = ch[(i + k) % 12] - ma, b = prof[i] - mb; num += a * b; da += a * a; db += b * b; }
+  return num / Math.sqrt(da * db || 1);
+}
+function refAnalyse(){
+  if (!ref.on || !ref.an) return;
+  const an = ref.an, n = an.frequencyBinCount, f = new Float32Array(n); an.getFloatFrequencyData(f);
+  const binHz = ac.sampleRate / an.fftSize, mag = new Float32Array(n), ch = new Float32Array(12);
+  let sum = 0, cen = 0, cnt = 0, flux = 0, dmax = -200;
+  const lo = Math.ceil(200 / binHz), hi = Math.floor(6000 / binHz);
+  for (let i = lo; i <= hi; i++) if (f[i] > dmax) dmax = f[i];
+  for (let i = 1; i < n; i++) {
+    const m = Math.pow(10, f[i] / 20), hz = i * binHz; mag[i] = m;
+    if (i >= lo && i <= hi) { sum += m; cen += m * hz; if (f[i] > dmax - 30) cnt++; }   // distortion fills the gaps between harmonics
+    if (hz > 55 && hz < 2000) ch[((Math.round(12 * Math.log2(hz / 440)) + 69) % 12 + 12) % 12] += m * m;
+    if (ref.prevSpec && hz < 8000) { const d = m - ref.prevSpec[i]; if (d > 0) flux += d; }
+  }
+  ref.prevSpec = mag;
+  const td = new Float32Array(an.fftSize); an.getFloatTimeDomainData(td);
+  let r = 0; for (let i = 0; i < td.length; i++) r += td[i] * td[i]; r = Math.sqrt(r / td.length);
+  ref.rmsMax = Math.max(ref.rmsMax * 0.9995, r);
+  const silent = r < 0.004;
+  ref.energy += ((silent ? 0 : clamp(r / ref.rmsMax, 0, 1)) - ref.energy) * 0.2;
+  if (!silent) {
+    const tot = ch.reduce((a, b) => a + b, 0) || 1;
+    for (let k = 0; k < 12; k++) { const v = ch[k] / tot; ref.chroma[k] += (v - ref.chroma[k]) * 0.03; ref.fast[k] += (v - ref.fast[k]) * 0.3; }
+    const centroid = sum ? cen / sum : 1000;
+    ref.bright += (clamp((Math.log2(centroid) - 8.2) / 4.1, 0, 1) - ref.bright) * 0.08;
+    const dense = cnt / (hi - lo + 1);
+    ref.grit += (clamp((dense - 0.15) * 14, 0, 1) - ref.grit) * 0.04;
+    let best = -2;
+    for (let k = 0; k < 12; k++) for (const [prof, mi] of [[MAJ, false], [MIN, true]]) { const c = corrRot(ref.chroma, prof, k); if (c > best) { best = c; ref.keyRoot = k; ref.keyMinor = mi; } }
+    let cb = -1;
+    for (let k = 0; k < 12; k++) for (const mi of [false, true]) {
+      const fs = ref.fast, sc = fs[k] + fs[(k + (mi ? 3 : 4)) % 12] + fs[(k + 7) % 12] - 0.5 * fs[(k + (mi ? 4 : 3)) % 12];
+      if (sc > cb) { cb = sc; ref.chordRoot = k; ref.chordMinor = mi; }
+    }
+  }
+  // beats: sudden rises in the spectrum, folded into a tempo
+  const now = performance.now();
+  ref.fluxAvg = ref.fluxAvg * 0.95 + flux * 0.05;
+  if (!silent && ref.energy > 0.15 && flux > ref.fluxAvg * 1.6 && now - ref.lastOn > 140) {
+    ref.lastOn = now; ref.beat = 1; ref.onsets.push(now); if (ref.onsets.length > 40) ref.onsets.shift();
+    const iois = [];
+    for (let i = 1; i < ref.onsets.length; i++) { let d = ref.onsets[i] - ref.onsets[i - 1]; if (d < 180 || d > 2000) continue; while (d < 375) d *= 2; while (d > 750) d /= 2; iois.push(d); }
+    if (iois.length > 5) { iois.sort((a, b) => a - b); const bpm = 60000 / iois[iois.length >> 1]; ref.bpm = ref.bpm ? ref.bpm + (bpm - ref.bpm) * 0.15 : bpm; }
+  }
+}
+function styleName(){
+  if (!ref.on) return '';
+  if (ref.energy < 0.1) return 'Quiet';
+  if (ref.grit > 0.45 && ref.energy > 0.35) return 'Loud and distorted';
+  if (ref.bright > 0.58 && ref.grit < 0.4) return ref.bpm > 120 ? 'Bright, synthy and driving' : 'Bright and synthy';
+  if (ref.bpm > 125 && ref.energy > 0.5) return 'Driving';
+  return ref.keyMinor ? 'Dark and moody' : 'Warm and open';
+}
+function synthPluck(m, vel){
+  const t = ac.currentTime, f = ac.createBiquadFilter(), gg = ac.createGain();
+  const a = ac.createOscillator(), b = ac.createOscillator(); a.type = b.type = 'sawtooth'; b.detune.value = 11;
+  a.frequency.value = b.frequency.value = mtof(m);
+  f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.22);
+  gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vel * 0.09, t + 0.005); gg.gain.setTargetAtTime(0, t + 0.02, 0.12);
+  a.connect(f); b.connect(f); f.connect(gg); gg.connect(bus); a.start(t); b.start(t); a.stop(t + 0.9); b.stop(t + 0.9);
+}
+function songLayers(now){
+  if (!st.power) return;
+  const t = ac.currentTime, on = ref.on && ref.energy > 0.08;
+  const grit = on ? clamp((ref.grit - 0.25) * 2.5, 0, 1) * ref.energy * ref.inf : 0;
+  st.power.pg.gain.setTargetAtTime(grit * 0.2, t, 0.08);
+  const synth = on ? clamp(ref.bright * 1.5 - 0.55 - grit, 0, 1) * ref.inf : 0;
+  if (synth > 0.12 && ref.bpm > 50 && st.chord && now > st.nextArp) {
+    st.nextArp = now + 60000 / ref.bpm / 2;
+    const tones = st.chord.q.tones.map(x => (st.chord.root + x) % 12); st.arpI = (st.arpI + 1) % 8;
+    const step = [0, 1, 2, 3, 2, 1, 3, 0][st.arpI];
+    synthPluck(nearest(tones[step % tones.length], 67, 91, 72 + (step > 1 ? 7 : 0) + ref.bright * 8), synth * (0.5 + 0.5 * ref.energy));
+  }
+}
+function chips(){
+  if (!ref.on) { $('chips').innerHTML = '<span class="chip">Not listening yet</span>'; return; }
+  const items = [['Listening to', ref.kind], ['Feel', styleName()], ['Key', PC[ref.keyRoot] + (ref.keyMinor ? ' minor' : ' major')],
+    ['Chord', ref.energy > 0.08 ? PC[ref.chordRoot] + (ref.chordMinor ? 'm' : '') : '…'], ['Tempo', ref.bpm ? Math.round(ref.bpm) + ' bpm' : 'finding the beat'],
+    ['Energy', Math.round(ref.energy * 100) + '%'], ['Brightness', Math.round(ref.bright * 100) + '%'], ['Grit', Math.round(ref.grit * 100) + '%']];
+  $('chips').innerHTML = items.map(([k, v]) => `<span class="chip">${k} <b>${String(v).replace(/[<>&]/g, '')}</b></span>`).join('');
+}
+setInterval(chips, 400);
+function refReady(){
+  unlockAudio();
+  if (!ac) { $('gate').hidden = true; buildAudio(); loop(); }
+  if (ac.state !== 'running') ac.resume();
+  if (!ref.an) {
+    ref.an = ac.createAnalyser(); ref.an.fftSize = 4096; ref.an.smoothingTimeConstant = 0;
+    ref.songOut = ac.createGain(); ref.songOut.gain.value = +$('songvol').value; ref.songOut.connect(ac.destination);
+  }
+  ref.chroma.fill(0); ref.fast.fill(0); ref.onsets = []; ref.bpm = 0; ref.rmsMax = 0.05; ref.prevSpec = null; ref.grit = 0; ref.bright = 0.5;
+}
+function stopRef(){
+  if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  $('songel').pause(); $('yt').src = 'about:blank'; $('yt').style.display = 'none';
+  ref.on = false; ref.energy = 0;
+}
+async function listenMic(kind){
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    micSrc = ac.createMediaStreamSource(micStream); micSrc.connect(ref.an);
+    ref.on = true; ref.kind = kind; status('Listening with the mic');
+  } catch (e) { status('The microphone is blocked. Allow it, or use a song file instead.'); }
+}
+$('mic').addEventListener('click', () => { refReady(); stopRef(); listenMic('the mic'); });
+$('ytgo').addEventListener('click', () => {
+  const u = $('ytu').value.trim(), m = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
+  if (!m) { status('That does not look like a YouTube link'); return; }
+  refReady(); stopRef();
+  $('yt').src = 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&playsinline=1&rel=0'; $('yt').style.display = 'block';
+  listenMic('the YouTube video');
+});
+$('song').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  refReady(); stopRef();
+  const a = $('songel'); a.src = URL.createObjectURL(file); a.loop = true;
+  if (!ref.mediaSrc) { ref.mediaSrc = ac.createMediaElementSource(a); ref.mediaSrc.connect(ref.an); ref.mediaSrc.connect(ref.songOut); }
+  a.play().catch(() => {}); ref.on = true; ref.kind = file.name.replace(/\.[^.]+$/, '').slice(0, 40); status('Singing along with ' + ref.kind);
+});
+$('stopref').addEventListener('click', () => { stopRef(); status('Back to listening to the light'); });
+$('songvol').addEventListener('input', e => { if (ref.songOut) ref.songOut.gain.setTargetAtTime(+e.target.value, ac.currentTime, 0.05); });
+$('inf').addEventListener('input', e => { ref.inf = +e.target.value; });
 
 // ---------- the rose window ----------
 function draw(){
