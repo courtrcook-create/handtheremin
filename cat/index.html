@@ -29,7 +29,7 @@ header p{margin:0;color:var(--dim);max-width:46ch}
 </style>
 <header><div class="wrap">
   <h1>Cat<span>mosphere</span></h1>
-  <p>Music your cat plays. Getting close, prowling, pouncing and rolling all sound different, and fireflies on screen are there to be caught.</p>
+  <p>Music your cat plays. Getting close, prowling, pouncing and rolling all sound different.</p>
 </div></header>
 
 <style>
@@ -81,8 +81,8 @@ input[type=text]{background:var(--panel);border:1px solid var(--rule);border-rad
 <section class="wrap controls" aria-label="Settings">
   <label class="ctl">Cat's name<input type="text" id="name" placeholder="Your cat" maxlength="20"></label>
   <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.5"></label>
-  <label class="ctl">Fireflies<input id="bugs" type="range" min="0" max="10" step="1" value="5"></label>
-  <button class="btn" id="lure" aria-pressed="true">Lure chirps</button>
+  <label class="ctl">Fireflies<input id="bugs" type="range" min="0" max="10" step="1" value="0"></label>
+  <button class="btn" id="lure" aria-pressed="false">Hello chirps</button>
   <button class="btn" id="full">Full screen</button>
   <label class="btn">Play a cat video<input type="file" id="file2" accept="video/*"></label>
 </section>
@@ -99,7 +99,7 @@ input[type=text]{background:var(--panel);border:1px solid var(--rule);border-rad
     <div><h3 style="color:var(--blue)">Prowl</h3><p>Moving sets off little bird-like chirps, faster as your cat speeds up, panned to where it goes.</p></div>
     <div><h3 style="color:#ff9ec7">Pounce</h3><p>A sudden leap makes a springy boing, a sparkle of notes and scatters the fireflies.</p></div>
     <div><h3 style="color:#b8f0c8">Roll</h3><p>Wriggling and rolling in place sends a swooshing wave of sound rising and falling.</p></div>
-    <div><h3 style="color:var(--gold)">Paw the screen</h3><p>Fireflies run from your cat. A paw tap on one catches it with a squeak and a chime.</p></div>
+    <div><h3 style="color:var(--gold)">Paw the screen</h3><p>A paw tap anywhere rings a soft chime. Fireflies to chase are off by default, so turn them up with the slider if your cat likes screen games.</p></div>
   </div>
 </section>
 
@@ -124,7 +124,7 @@ const SCALE = [0, 2, 4, 7, 9];                    // pentatonic: nothing a cat c
 const KEYROOT = 65;                                // F4
 
 let W = 0, H = 0, dpr = 1, ac, master, bus, analyser, purr = {}, pad = [], engine, wids = [], mirror = true, running = false, wake = null;
-const st = {vol:0.5, nBugs:5, lure:true, cat:null, prox:0, speed:0, wig:0, asp:null, aspRate:0, cx:0.5, cy:0.5, lastSeen:0,
+const st = {vol:0.5, nBugs:0, lure:false, cat:null, prox:0, speed:0, wig:0, asp:null, aspRate:0, cx:0.5, cy:0.5, lastSeen:0,
             lastPounce:0, lastRoll:0, nextChirp:0, nextLure:0, mood:'Waiting for a cat', catches:0, paws:[], sparks:[], waves:[]};
 let bugs = [], prevLuma = null, rr = 0; const lastPreds = {};
 
@@ -166,7 +166,7 @@ function buildAudio(){
   [src, saw, lfo].forEach(n => n.start());
   Object.assign(purr, {out, lp, saw, lfo});
 }
-function pan(node, p){ if (ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = clamp(p, -0.9, 0.9); node.connect(s); s.connect(bus); } else node.connect(bus); }
+function pan(node, p){ if (ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = clamp(p * 0.35, -0.3, 0.3); node.connect(s); s.connect(bus); } else node.connect(bus); }
 function note(i, oct){ const s = SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5); return KEYROOT + s + 12 * (oct || 0); }
 function chime(midi, vel, p){
   const t = ac.currentTime, out = ac.createGain(); out.gain.value = vel * 0.18; pan(out, p);
@@ -181,7 +181,7 @@ function chirp(vel, p, hi){
   for (let k = 0; k < n; k++) {
     const o = ac.createOscillator(), gg = ac.createGain(), t0 = t + k * 0.085;
     o.type = 'sine'; o.frequency.setValueAtTime(base, t0); o.frequency.exponentialRampToValueAtTime(base * 1.45, t0 + 0.05);
-    gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(vel * 0.07, t0 + 0.008); gg.gain.setTargetAtTime(0, t0 + 0.03, 0.02);
+    gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(vel * 0.035, t0 + 0.008); gg.gain.setTargetAtTime(0, t0 + 0.03, 0.02);
     o.connect(gg); pan(gg, p); o.start(t0); o.stop(t0 + 0.2);
   }
 }
@@ -321,7 +321,7 @@ function play(){
   // far away: sparse airy chimes
   if (here && st.prox < 0.35 && Math.random() < dt * (0.6 - st.prox)) chime(note(Math.floor((1 - st.cy) * 8) + 5, 0), 0.4, p);
   // moving: chirps, faster with speed
-  if ((here || !wids.length) && st.speed > 0.12 && now > st.nextChirp) { chirp(clamp(st.speed, 0.3, 1), p, st.cy < 0.4); st.nextChirp = now + clamp(900 - st.speed * 700, 160, 900); }
+  if ((here || !wids.length) && st.speed > 0.3 && now > st.nextChirp) { chirp(clamp(st.speed, 0.3, 1), p, st.cy < 0.4); st.nextChirp = now + clamp(1400 - st.speed * 800, 450, 1400); }
   // rolling: the box wriggles or reshapes without travelling
   if (here && (st.wig > 0.45 || st.aspRate > 1.4) && st.speed < 0.6 && now - st.lastRoll > 1600) { st.lastRoll = now; swoosh(p); st.waves.push({x:st.cx, y:st.cy, t:now, col:'#b8f0c8'}); }
   // nobody around: an occasional chirp to say hello
