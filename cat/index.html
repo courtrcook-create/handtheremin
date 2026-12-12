@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catmosphere</title>
-<meta name="claude:search" content="Catmosphere is a camera music toy for cats. Roboflow spots the cat in the browser; getting close brings a soft purr, moving sets off bird-like chirps, pouncing makes a springy boing and rolling makes a swooshing wave. Yellow and blue fireflies flee the cat on screen and squeak when pawed.">
+<meta name="claude:search" content="Catmosphere is a camera music toy for cats. Roboflow spots the cat in the browser; getting close brings a soft purr, moving plays chimes, pouncing makes a springy boing and rolling makes a swooshing wave. A little rat scurries along the bottom, runs and hides when the cat comes near, peeks back out to squeak when it wanders off, and tumbles when pawed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ header p{margin:0;color:var(--dim);max-width:46ch}
 </style>
 <header><div class="wrap">
   <h1>Cat<span>mosphere</span></h1>
-  <p>Music your cat plays. Getting close, prowling, pouncing and rolling all sound different.</p>
+  <p>Music your cat plays, with a little rat to chase. Getting close, prowling, pouncing and rolling all sound different.</p>
 </div></header>
 
 <style>
@@ -81,8 +81,7 @@ input[type=text]{background:var(--panel);border:1px solid var(--rule);border-rad
 <section class="wrap controls" aria-label="Settings">
   <label class="ctl">Cat's name<input type="text" id="name" placeholder="Your cat" maxlength="20"></label>
   <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.5"></label>
-  <label class="ctl">Fireflies<input id="bugs" type="range" min="0" max="10" step="1" value="0"></label>
-  <button class="btn" id="lure" aria-pressed="false">Hello chirps</button>
+  <button class="btn" id="ratbtn" aria-pressed="true">Rat toy</button>
   <button class="btn" id="full">Full screen</button>
   <label class="btn">Play a cat video<input type="file" id="file2" accept="video/*"></label>
 </section>
@@ -96,10 +95,10 @@ input[type=text]{background:var(--panel);border:1px solid var(--rule);border-rad
 <section class="wrap" aria-label="What your cat can do">
   <div class="how">
     <div><h3 style="color:var(--gold)">Come close</h3><p>A soft, breathing purr grows as your cat nears the camera and settles. Far away it turns to light, airy chimes.</p></div>
-    <div><h3 style="color:var(--blue)">Prowl</h3><p>Moving sets off little bird-like chirps, faster as your cat speeds up, panned to where it goes.</p></div>
+    <div><h3 style="color:var(--blue)">Prowl</h3><p>Moving plays soft chimes, quicker as your cat speeds up, higher when it reaches up.</p></div>
     <div><h3 style="color:#ff9ec7">Pounce</h3><p>A sudden leap makes a springy boing, a sparkle of notes and scatters the fireflies.</p></div>
     <div><h3 style="color:#b8f0c8">Roll</h3><p>Wriggling and rolling in place sends a swooshing wave of sound rising and falling.</p></div>
-    <div><h3 style="color:var(--gold)">Paw the screen</h3><p>A paw tap anywhere rings a soft chime. Fireflies to chase are off by default, so turn them up with the slider if your cat likes screen games.</p></div>
+    <div><h3 style="color:var(--gold)">The rat</h3><p>A little rat scurries along the bottom, and every skitter and squeak comes from it. Come close and it darts away or hides. Wander off and it peeks back out to sniff and squeak. Paw it and it tumbles.</p></div>
   </div>
 </section>
 
@@ -124,7 +123,7 @@ const SCALE = [0, 2, 4, 7, 9];                    // pentatonic: nothing a cat c
 const KEYROOT = 65;                                // F4
 
 let W = 0, H = 0, dpr = 1, ac, master, bus, analyser, purr = {}, pad = [], engine, wids = [], mirror = true, running = false, wake = null;
-const st = {vol:0.5, nBugs:0, lure:false, cat:null, prox:0, speed:0, wig:0, asp:null, aspRate:0, cx:0.5, cy:0.5, lastSeen:0,
+const st = {vol:0.5, nBugs:0, lure:false, rat:true, cat:null, prox:0, speed:0, wig:0, asp:null, aspRate:0, cx:0.5, cy:0.5, lastSeen:0,
             lastPounce:0, lastRoll:0, nextChirp:0, nextLure:0, mood:'Waiting for a cat', catches:0, paws:[], sparks:[], waves:[]};
 let bugs = [], prevLuma = null, rr = 0; const lastPreds = {};
 
@@ -211,6 +210,73 @@ function swoosh(p){
   o.connect(og); pan(og, p); o.start(t); o.stop(t + 2);
 }
 
+// ---------- the rat ----------
+const rat = {x:-0.1, y:0.74, dir:1, mode:'hide', until:0, target:0.5, nextPick:0, pause:false, tick:0, nextSqueak:0, legs:0, moving:false, sniff:0};
+function skitter(){
+  const t = ac.currentTime, src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gg = ac.createGain();
+  src.buffer = purr.noise; bp.type = 'bandpass'; bp.frequency.value = 3200 + Math.random() * 1600; bp.Q.value = 5;
+  gg.gain.setValueAtTime(0.07, t); gg.gain.setTargetAtTime(0, t + 0.004, 0.007);
+  src.connect(bp); bp.connect(gg); pan(gg, (rat.x - 0.5) * 1.6); src.start(t, Math.random()); src.stop(t + 0.05);
+}
+const ratSqueak = () => squeak((rat.x - 0.5) * 1.6);
+function flee(){ if (rat.mode === 'flee' || rat.mode === 'hide') return; rat.mode = 'flee'; rat.target = st.cat && st.cx > rat.x ? -0.25 : 1.25; ratSqueak(); }
+function updateRat(dt, now){
+  if (!st.rat) { rat.mode = 'hide'; rat.x = -0.2; rat.moving = false; return; }
+  const here = !!st.cat, eng = here ? clamp(st.prox * 0.7 + st.speed * 0.8, 0, 1) : 0;
+  const near = here && st.speed > 0.2 && Math.abs(rat.x - st.cx) < 0.14 + 0.18 * st.prox;   // runs when he moves at it, teases when he just watches
+  let speed = 0;
+  if (rat.mode === 'hide') {
+    if (now > rat.until) {                                  // comes back out on the side away from the cat
+      rat.dir = here ? (st.cx > 0.5 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); rat.x = rat.dir > 0 ? -0.08 : 1.08;
+      rat.mode = 'peek'; rat.target = rat.dir > 0 ? 0.08 : 0.92; rat.until = now + 1500;
+    }
+  } else if (rat.mode === 'peek') {
+    speed = Math.abs(rat.x - rat.target) > 0.01 ? 0.1 : 0;
+    if (!speed) { rat.sniff = now; if (now > rat.until) { rat.mode = 'wander'; rat.nextPick = 0; ratSqueak(); } }
+    if (near) flee();
+  } else if (rat.mode === 'tumble') {
+    if (now > rat.until) { rat.mode = 'wander'; flee(); }
+  } else if (rat.mode === 'flee') {
+    speed = 0.7 + 0.7 * eng;
+    if (rat.x < -0.07 || rat.x > 1.07) { rat.mode = 'hide'; rat.until = now + 900 + Math.random() * 1600; }
+  } else {
+    if (near) flee();
+    else {
+      if (now > rat.nextPick) {
+        const curious = !here || st.prox < 0.25;            // a far-away or absent cat gets a bolder rat
+        rat.target = curious ? 0.3 + Math.random() * 0.4 : 0.08 + Math.random() * 0.84;
+        rat.pause = Math.random() < 0.35; rat.nextPick = now + 1200 + Math.random() * 2400 * (1 - eng * 0.6);
+      }
+      speed = rat.pause || Math.abs(rat.x - rat.target) < 0.015 ? 0 : 0.13 + 0.32 * eng;
+      if (!speed) { rat.sniff = now; if (now > rat.nextSqueak) { ratSqueak(); rat.nextSqueak = now + (here ? 4500 : 2600) + Math.random() * 4000; } }
+    }
+  }
+  if (speed && rat.mode !== 'hide' && rat.mode !== 'tumble') { const d = Math.sign(rat.target - rat.x) || rat.dir; rat.dir = d; rat.x += d * speed * dt; }
+  rat.moving = speed > 0 && rat.mode !== 'hide' && rat.mode !== 'tumble';
+  rat.legs += speed * dt * 45;
+  if (rat.moving && ac && now > rat.tick) { skitter(); rat.tick = now + clamp(120 - speed * 80, 38, 120); }
+}
+function drawRat(now){
+  if (!st.rat || rat.x < -0.2 || rat.x > 1.2) return;
+  const s = Math.min(H * 0.06, W * 0.05), x = rat.x * W, y = rat.y * H, bob = rat.moving ? Math.sin(rat.legs) * s * 0.07 : 0;
+  const spin = rat.mode === 'tumble' ? (1 - (rat.until - now) / 650) * Math.PI * 2 : 0, sniff = now - rat.sniff < 200 ? Math.sin(now / 40) * s * 0.05 : 0;
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + s * 0.85, s * 1.4, s * 0.18, 0, 0, Math.PI * 2); g.fill();
+  g.save(); g.translate(x, y + bob); g.rotate(spin); g.scale(rat.dir, 1);
+  g.strokeStyle = '#ff9ec7'; g.lineWidth = s * 0.12; g.lineCap = 'round'; g.beginPath(); g.moveTo(-s * 1.05, s * 0.15);
+  g.bezierCurveTo(-s * 1.8, s * 0.6 + Math.sin(now / 160) * s * 0.3, -s * 2.3, -s * 0.4, -s * 2.8, -s * 0.1 + Math.sin(now / 120) * s * 0.25); g.stroke();
+  g.fillStyle = '#b5adc4';
+  [-0.55, 0.45].forEach((lx, k) => { const st2 = rat.moving ? Math.sin(rat.legs + k * Math.PI) * s * 0.2 : 0; g.beginPath(); g.ellipse(s * lx + st2, s * 0.62, s * 0.22, s * 0.12, 0, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = '#ddd6ea'; g.beginPath(); g.ellipse(0, 0, s * 1.2, s * 0.68, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(s * 1.05, -s * 0.1 + sniff, s * 0.6, s * 0.42, 0.15, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#c9c1d9'; g.beginPath(); g.arc(s * 0.8, -s * 0.52, s * 0.3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ff9ec7'; g.beginPath(); g.arc(s * 0.8, -s * 0.52, s * 0.17, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(s * 1.66, -s * 0.02 + sniff, s * 0.1, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1d1530'; g.beginPath(); g.arc(s * 1.22, -s * 0.2 + sniff, s * 0.08, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(245,238,252,0.7)'; g.lineWidth = Math.max(1, s * 0.03); g.beginPath();
+  [-0.12, 0, 0.12].forEach(o => { g.moveTo(s * 1.55, s * o + sniff); g.lineTo(s * 2.1, s * (o * 2.2) + sniff); }); g.stroke();
+  g.restore();
+}
+
 // ---------- fireflies ----------
 const BUGCOL = ['#ffe066', '#6fa8ff'];
 function spawn(){ return {x:Math.random(), y:0.15 + Math.random() * 0.7, vx:0, vy:0, ph:Math.random() * 6, col:BUGCOL[Math.floor(Math.random() * 2)], born:performance.now()}; }
@@ -235,6 +301,10 @@ cv.addEventListener('pointerdown', e => {
   let hit = -1, bd = 0.09;
   bugs.forEach((b, i) => { const d = Math.hypot((b.x - x) * W / H, b.y - y); if (d < bd) { bd = d; hit = i; } });
   st.paws.push({x, y, t:performance.now()});
+  if (st.rat && rat.mode !== 'hide' && Math.hypot((x - rat.x) * W, (y - rat.y) * H) < Math.min(H * 0.06, W * 0.05) * 2.2) {
+    rat.mode = 'tumble'; rat.until = performance.now() + 650; ratSqueak(); chime(note(9, 0), 0.8, (x - 0.5) * 1.6);
+    st.sparks.push({x:rat.x, y:rat.y, col:'#ff9ec7', t:performance.now()}); st.catches++; return;
+  }
   if (hit >= 0) {
     const b = bugs[hit]; squeak((x - 0.5) * 1.6); chime(note(Math.floor((1 - y) * 10), 0), 0.8, (x - 0.5) * 1.6);
     st.sparks.push({x:b.x, y:b.y, col:b.col, t:performance.now()}); bugs[hit] = spawn(); st.catches++;
@@ -280,7 +350,7 @@ function track(d, now){
     const sp = Math.hypot(d.x - st.cx, d.y - st.cy) / dt, grow = (prox - st.prox) / dt;
     st.speed += (clamp(sp, 0, 3) - st.speed) * 0.35;
     st.aspRate += (Math.abs(asp - st.asp) / dt - st.aspRate) * 0.3;
-    if ((sp > 1.3 || grow > 1.6) && now - st.lastPounce > 1300) { st.lastPounce = now; boing((d.x - 0.5) * 1.6); scatter(); st.waves.push({x:d.x, y:d.y, t:now, col:'#ff9ec7'}); }
+    if ((sp > 1.3 || grow > 1.6) && now - st.lastPounce > 1300) { st.lastPounce = now; boing((d.x - 0.5) * 1.6); scatter(); flee(); st.waves.push({x:d.x, y:d.y, t:now, col:'#ff9ec7'}); }
   } else { st.speed = 0; st.aspRate = 0; chime(note(7, 0), 0.6, (d.x - 0.5) * 1.6); status(catName() + ' is here'); }
   st.cat = d; st.lastSeen = now; st.asp = asp;
   st.prox += (prox - st.prox) * 0.4; st.cx += (d.x - st.cx) * 0.5; st.cy += (d.y - st.cy) * 0.5;
@@ -309,7 +379,7 @@ function motion(){
 let lastT = performance.now();
 function play(){
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  motion(); syncBugs(); moveBugs(dt, now);
+  motion(); syncBugs(); moveBugs(dt, now); updateRat(dt, now);
   if (!ac) return;
   const t = ac.currentTime, here = !!st.cat, calm = clamp(1 - st.speed * 1.5 - st.wig, 0, 1), p = (st.cx - 0.5) * 1.6;
   // purr: close and calm. It breathes slowly
@@ -321,11 +391,10 @@ function play(){
   // far away: sparse airy chimes
   if (here && st.prox < 0.35 && Math.random() < dt * (0.6 - st.prox)) chime(note(Math.floor((1 - st.cy) * 8) + 5, 0), 0.4, p);
   // moving: chirps, faster with speed
-  if ((here || !wids.length) && st.speed > 0.3 && now > st.nextChirp) { chirp(clamp(st.speed, 0.3, 1), p, st.cy < 0.4); st.nextChirp = now + clamp(1400 - st.speed * 800, 450, 1400); }
+  if ((here || !wids.length) && st.speed > 0.3 && now > st.nextChirp) { chime(note(Math.floor((1 - st.cy) * 8) + 3, 0), 0.35 + 0.3 * st.speed, p); st.nextChirp = now + clamp(1200 - st.speed * 700, 350, 1200); }
   // rolling: the box wriggles or reshapes without travelling
   if (here && (st.wig > 0.45 || st.aspRate > 1.4) && st.speed < 0.6 && now - st.lastRoll > 1600) { st.lastRoll = now; swoosh(p); st.waves.push({x:st.cx, y:st.cy, t:now, col:'#b8f0c8'}); }
   // nobody around: an occasional chirp to say hello
-  if (!here && st.lure && now > st.nextLure) { const b = bugs[Math.floor(Math.random() * bugs.length)]; if (b) chirp(0.5, (b.x - 0.5) * 1.6, true); st.nextLure = now + 7000 + Math.random() * 6000; }
   st.mood = !here ? (wids.length ? 'Waiting for a cat' : 'Listening for movement') : now - st.lastPounce < 900 ? 'Pounce!' : now - st.lastRoll < 1200 ? 'Rolling' : st.speed > 0.35 ? 'Prowling' : st.prox > 0.55 ? (calm > 0.6 ? 'Purring up close' : 'Up close') : st.prox < 0.2 ? 'Watching from afar' : 'Exploring';
 }
 
@@ -370,12 +439,13 @@ function draw(){
     g.fillStyle = 'rgba(245,238,252,0.35)'; const wing = Math.sin(now / 40 + b.ph) * 4 * dpr;
     g.beginPath(); g.ellipse(x - 7 * dpr, y - 6 * dpr, 6 * dpr, 3 * dpr + wing * 0.3, -0.6, 0, Math.PI * 2); g.ellipse(x + 7 * dpr, y - 6 * dpr, 6 * dpr, 3 * dpr + wing * 0.3, 0.6, 0, Math.PI * 2); g.fill();
   }
+  drawRat(now);
   // mood and catches
   g.textAlign = 'center'; g.fillStyle = '#f5eefc';
   g.font = `600 ${Math.round(Math.min(W, H) * 0.07)}px Fredoka, Inter, sans-serif`;
   g.fillText(st.mood, W / 2, H - 46 * dpr);
   g.font = `500 ${12 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(245,238,252,0.7)';
-  g.fillText((st.cat ? catName() + ' · closeness ' + Math.round(st.prox * 100) + '%  ·  ' : '') + 'fireflies caught ' + st.catches, W / 2, H - 22 * dpr);
+  g.fillText((st.cat ? catName() + ' · closeness ' + Math.round(st.prox * 100) + '%  ·  ' : '') + 'rat ' + ({hide:'hiding', peek:'peeking out', flee:'running', tumble:'tumbling', wander:rat.moving ? 'scurrying' : 'sniffing'}[rat.mode]) + '  ·  caught ' + st.catches, W / 2, H - 22 * dpr);
   g.textAlign = 'start';
   requestAnimationFrame(draw);
 }
@@ -421,8 +491,7 @@ async function useVideo(file){
 }
 ['file', 'file2'].forEach(id => $(id).addEventListener('change', e => { unlockAudio(); useVideo(e.target.files[0]); }));
 $('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
-$('bugs').addEventListener('input', e => { st.nBugs = +e.target.value; syncBugs(); });
-$('lure').addEventListener('click', e => { st.lure = !st.lure; e.currentTarget.setAttribute('aria-pressed', st.lure); });
+$('ratbtn').addEventListener('click', e => { st.rat = !st.rat; e.currentTarget.setAttribute('aria-pressed', st.rat); if (st.rat) { rat.mode = 'hide'; rat.until = 0; } });
 $('full').addEventListener('click', () => { const b = $('box'); try { (b.requestFullscreen || b.webkitRequestFullscreen).call(b); } catch (e) {} });
 try { const n = localStorage.getItem('catName'); if (n) $('name').value = n; } catch (e) {}
 $('name').addEventListener('input', e => { try { localStorage.setItem('catName', e.target.value); } catch (er) {} });
