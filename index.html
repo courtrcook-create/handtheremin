@@ -4,64 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hand Theremin</title>
-<meta name="claude:search" content="A camera theremin you play by waving your hands in the air. Roboflow hand tracking runs in the browser; hand height sets pitch, side to side adds vibrato, and moving closer or farther changes loudness and tone. Two players share the screen with two different voices, with a touch fallback.">
+<meta name="claude:search" content="A camera theremin you play by moving your hands in the air. Roboflow hand tracking runs in the browser; hand height sets pitch, side to side adds vibrato, and moving toward or away from the camera changes loudness and tone. Two players share the stage with two voices, drawn as fine luminous rings on a deep teal instrument panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#21140d;--wood:#33211a;--line:#5a3c2c;--ink:#f4eadb;--dim:#c7b39c;--brass:#f4b740;--sea:#5ad6c3}
+:root{color-scheme:dark;--bg:#0b2124;--panel:#0f2b2d;--line:#21474500;--rule:#244a48;--ink:#eef3ef;--dim:#9fbab5;--coral:#ff8f78;--lilac:#c9b6ff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,select,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding:20px 0 14px}
-header .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
-h1{font-size:clamp(32px,5vw,48px);color:var(--brass)}
-header p{margin:0;color:var(--dim);font-size:17px}
+header{padding:26px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+h1{font-size:clamp(40px,6vw,56px);font-style:italic;letter-spacing:-.01em}
+h1 span{font-style:normal;color:var(--dim)}
+header p{margin:0;color:var(--dim);max-width:44ch}
 </style>
 <header><div class="wrap">
-  <h1>Hand theremin</h1>
-  <p>Play it in the air. Two people, two voices, no touching.</p>
+  <h1>Theremin <span>by hand</span></h1>
+  <p>An instrument you never touch. Move your hands through the air, alone or with a partner.</p>
 </div></header>
 
 <style>
-.stage{position:relative;background:#120a06;border:2px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:16/10;max-height:78vh;width:100%;box-shadow:inset 0 0 0 6px var(--wood)}
-@media(max-width:700px){.stage{aspect-ratio:auto;height:68vh}}
+.stage{position:relative;background:#081a1c;border-radius:20px;overflow:hidden;aspect-ratio:16/9;max-height:76vh;width:100%;box-shadow:0 0 0 1px var(--rule),0 30px 80px -30px #000a}
+@media(max-width:700px){.stage{aspect-ratio:auto;height:66vh}}
 #stage{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #vid{display:none}
-.pill{position:absolute;top:12px;left:12px;background:rgba(18,10,6,.78);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--ink);pointer-events:none}
-.pill b{color:var(--brass);font-weight:600}
-.gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#3b2417 0,#160c07 75%)}
+.pill{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);background:#081a1cd9;backdrop-filter:blur(8px);border:1px solid var(--rule);border-radius:999px;padding:7px 16px;font-size:14px;pointer-events:none}
+.pill b{color:var(--coral);font-weight:600}
+.gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(120% 90% at 50% 30%,#12393a 0,#081a1c 70%)}
 .gate[hidden]{display:none}
-.gate h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
-.gate p{max-width:46ch;margin:0 auto 22px;color:var(--dim)}
-.go{background:var(--brass);color:#21140d;border:0;border-radius:999px;padding:14px 34px;font-family:"Archivo Black",sans-serif;font-size:20px;min-height:52px;cursor:pointer}
-.go:hover{filter:brightness(1.08)}
-.antenna{display:block;margin:0 auto 18px}
+.gate h2{font-size:clamp(40px,6vw,64px);font-style:italic;margin:6px 0 12px}
+.gate p{max-width:46ch;margin:0 auto 26px;color:var(--dim)}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:0 34px;min-height:52px;font-weight:600;font-size:17px;cursor:pointer;transition:transform .15s}
+.go:hover{transform:translateY(-1px)}
 </style>
 <main class="wrap">
-  <div class="stage" id="stagebox">
+  <div class="stage">
     <canvas id="stage" aria-label="Theremin stage. Move your hands in front of the camera, or drag here to play."></canvas>
     <video id="vid" playsinline muted></video>
     <div class="pill" id="status">Press start to play</div>
     <div class="gate" id="gate">
       <div>
-        <svg class="antenna" width="150" height="86" viewBox="0 0 150 86" aria-hidden="true">
-          <rect x="20" y="56" width="110" height="26" rx="6" fill="#5a3c2c"/>
-          <rect x="26" y="62" width="98" height="14" rx="3" fill="#33211a"/>
-          <line x1="112" y1="56" x2="112" y2="4" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
-          <path d="M20 66 H8 a8 8 0 0 1 0-16 h10" fill="none" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="50" cy="69" r="4" fill="#f4b740"/><circle cx="66" cy="69" r="4" fill="#5ad6c3"/>
+        <svg width="260" height="90" viewBox="0 0 260 90" aria-hidden="true" fill="none" stroke-linecap="round">
+          <path d="M10 45 C 35 10, 60 10, 85 45 S 135 80, 160 45 S 210 10, 250 45" stroke="#ff8f78" stroke-width="2"/>
+          <path d="M10 52 C 40 72, 70 72, 100 52 S 160 32, 190 52 S 230 70, 250 56" stroke="#c9b6ff" stroke-width="2" opacity=".85"/>
         </svg>
-        <h2>Wave to make music</h2>
-        <p>Allow the camera and raise a hand. Roboflow tracks your hands right here in the browser, so the video never leaves your device. No camera? Drag on the stage instead.</p>
+        <h2>Play the air</h2>
+        <p>Allow the camera and raise an open hand. Roboflow tracks it right here in your browser, so the video never leaves your device. No camera? Drag on the stage.</p>
         <button class="go" id="start">Start playing</button>
       </div>
     </div>
@@ -69,13 +66,13 @@ header p{margin:0;color:var(--dim);font-size:17px}
 </main>
 
 <style>
-.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;padding-block:16px 8px}
-.ctl{display:grid;gap:6px;font-size:14px;color:var(--dim)}
-.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wood)}
-.seg button{border:0;background:transparent;padding:0 16px;min-height:44px;cursor:pointer;color:var(--dim)}
-.seg button[aria-pressed=true]{background:var(--brass);color:#21140d;font-weight:600}
-select{background:var(--wood);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
-input[type=range]{accent-color:var(--brass);width:150px;min-height:44px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;padding-block:18px 6px}
+.ctl{display:grid;gap:6px;font-size:13px;color:var(--dim)}
+.seg{display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:0 16px;min-height:38px;border-radius:999px;cursor:pointer;color:var(--dim);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+select{background:var(--panel);border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 14px;font-size:16px}
+input[type=range]{accent-color:var(--coral);width:160px;min-height:44px}
 </style>
 <section class="wrap controls" aria-label="Settings">
   <div class="ctl">Players
@@ -84,47 +81,58 @@ input[type=range]{accent-color:var(--brass);width:150px;min-height:44px}
   <div class="ctl">Pitch
     <div class="seg" id="snap"><button data-v="0" aria-pressed="true">Glide</button><button data-v="1" aria-pressed="false">Snap to scale</button></div>
   </div>
-  <label class="ctl">Hand model
+  <label class="ctl">Hand tracking
     <select id="model">
-      <option value="egohands-public/9+hand-gesture-ng7xi/4">Both models (best)</option>
-      <option value="egohands-public/9">Any hand pose (EgoHands)</option>
-      <option value="hand-gesture-ng7xi/4">Open palm (Hand Gestures)</option>
+      <option value="egohands-public/9+hand-gesture-ng7xi/4">Both Roboflow models</option>
+      <option value="egohands-public/9">EgoHands only</option>
+      <option value="hand-gesture-ng7xi/4">Open palm only</option>
     </select>
   </label>
-  <label class="ctl">Sensitivity<input id="conf" type="range" min="0.15" max="0.85" step="0.05" value="0.3"></label>
+  <label class="ctl">Sensitivity<input id="sens" type="range" min="0" max="1" step="0.05" value="0.75"></label>
   <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
 </section>
 
 <style>
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;padding:18px 0 8px}
-.card{background:var(--wood);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.card h3{margin:0 0 4px;font-size:17px;color:var(--ink)}
-.card p{margin:0;color:var(--dim);font-size:15px}
-.big{font-family:"Archivo Black",sans-serif;font-size:22px;display:block;margin-bottom:6px}
-.voices{display:flex;flex-wrap:wrap;gap:12px 28px;padding:10px 0 6px}
-.voice{display:flex;gap:10px;align-items:center}
-.dot{width:16px;height:16px;border-radius:50%}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden;margin-top:22px}
+.how div{background:var(--bg);padding:20px 22px}
+.how svg{display:block;margin-bottom:12px}
+.how h3{font-size:26px;margin-bottom:4px}
+.how p{margin:0;color:var(--dim);font-size:15px}
+.voices{display:flex;flex-wrap:wrap;gap:14px 40px;padding:24px 0 4px}
+.voice{display:flex;gap:12px;align-items:baseline;max-width:420px}
+.voice h3{font-size:30px;font-style:italic}
+.voice p{margin:0;color:var(--dim);font-size:15px}
 </style>
-<section class="wrap" aria-labelledby="howh">
-  <h2 id="howh" style="font-size:28px;margin-top:18px">How to play</h2>
+<section class="wrap" aria-label="How to play">
   <div class="how">
-    <div class="card"><span class="big" style="color:var(--brass)">Up and down</span><h3>Pitch</h3><p>Raise your hand for higher notes, lower it for deep ones. The faint lines on the stage mark the notes.</p></div>
-    <div class="card"><span class="big" style="color:var(--brass)">Side to side</span><h3>Vibrato</h3><p>Move toward the outer edge of your half to add a deeper, faster wobble.</p></div>
-    <div class="card"><span class="big" style="color:var(--sea)">Closer</span><h3>Loud and bright</h3><p>Push your hand toward the camera and the note gets louder and sharper.</p></div>
-    <div class="card"><span class="big" style="color:var(--sea)">Farther</span><h3>Ghostly and breathy</h3><p>Pull back and it fades into a soft, airy hiss with a slight warble.</p></div>
+    <div>
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#ff8f78" stroke-width="1.6" stroke-linecap="round"><path d="M20 6v28M13 13l7-7 7 7M13 27l7 7 7-7"/></svg>
+      <h3>Pitch</h3><p>Raise a hand for higher notes, lower it for deeper ones. The fine lines mark each note.</p>
+    </div>
+    <div>
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#ff8f78" stroke-width="1.6" stroke-linecap="round"><path d="M4 20c4-8 8-8 12 0s8 8 12 0 8-8 8 0"/></svg>
+      <h3>Vibrato</h3><p>Drift toward the outer edge of your side to add a deeper, faster shimmer.</p>
+    </div>
+    <div>
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#c9b6ff" stroke-width="1.6"><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="12" opacity=".6"/><circle cx="20" cy="20" r="18" opacity=".3"/></svg>
+      <h3>Closer</h3><p>Lean your hand toward the camera and the note swells, louder and brighter.</p>
+    </div>
+    <div>
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#c9b6ff" stroke-width="1.6" stroke-dasharray="2 3"><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="14" opacity=".5"/></svg>
+      <h3>Farther</h3><p>Pull away and it thins into a soft, breathy whisper. The range adapts to your reach as you play.</p>
+    </div>
   </div>
   <div class="voices">
-    <div class="voice"><span class="dot" style="background:var(--brass)"></span><span><b>Left player, Ether.</b> Pure, singing glass, C4 to C6.</span></div>
-    <div class="voice"><span class="dot" style="background:var(--sea)"></span><span><b>Right player, Wire.</b> Buzzy analog reed, an octave lower.</span></div>
+    <div class="voice"><h3 style="color:var(--coral)">Aria</h3><p>Left side. A pure, singing tone from C4 to C6.</p></div>
+    <div class="voice"><h3 style="color:var(--lilac)">Reed</h3><p>Right side. A warm, buzzing reed an octave lower.</p></div>
   </div>
-  <p style="color:var(--dim)">In Solo mode one player gets the whole screen and a three-octave range. Snap to scale locks notes to a pentatonic scale, so anything you play sounds musical.</p>
 </section>
 
 <style>
-footer{border-top:1px solid var(--line);margin-top:28px;padding:18px 0 30px;color:var(--dim);font-size:14px}
-footer a{color:var(--brass)}
+footer{border-top:1px solid var(--rule);margin-top:34px;padding:20px 0 34px;color:var(--dim);font-size:14px}
+footer a{color:var(--ink)}
 </style>
-<footer><div class="wrap">Hand tracking by <a href="https://roboflow.com">Roboflow</a> (inferencejs, running the model on your device). Sound by the Web Audio API. Use headphones if both players are near a laptop mic.</div></footer>
+<footer><div class="wrap">Hand tracking by <a href="https://roboflow.com">Roboflow</a>, running on your device. Sound by the Web Audio API. Headphones help when two people play near one laptop.</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/inferencejs@1.3.0/dist/inference.js"></script>
 <script>
@@ -136,30 +144,44 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const PENTA = [0, 2, 4, 7, 9];
 const VOICES = [
-  {name:'Ether', color:'#f4b740', wave:'sine', lo:261.63, oct:2, lvl:0.55},
-  {name:'Wire',  color:'#5ad6c3', wave:'sawtooth', lo:130.81, oct:2, lvl:0.3}
+  {name:'Aria', color:'#ff8f78', wave:'sine', lo:261.63, oct:2, lvl:0.55},
+  {name:'Reed', color:'#c9b6ff', wave:'sawtooth', lo:130.81, oct:2, lvl:0.28}
 ];
-const st = {mode:'duet', snap:false, conf:0.3, vol:0.8, cam:false, fps:0};
+const st = {mode:'duet', snap:false, sens:0.75, vol:0.8, cam:false, fps:0};
 const q = new URLSearchParams(location.search);
 if (q.get('model')) { const o = document.createElement('option'); o.value = q.get('model'); o.textContent = 'Custom: ' + q.get('model'); $('model').prepend(o); $('model').value = q.get('model'); }
 
-let ac, master, analyser, voices = [], engine, wids = [], seenAt = 0, loadT = 0, camHands = [], lastInf = 0, W = 0, H = 0, dpr = 1;
+let ac, master, analyser, voices = [], engine, wids = [], seenAt = 0, W = 0, H = 0, dpr = 1;
+let tracks = [], nextId = 1, lastBoxes = [];
 const pointers = new Map();
-
+const startConf = () => 0.55 - 0.45 * st.sens;      // confidence needed to start a new hand
+const keepConf = () => startConf() * 0.5;           // a tracked hand stays alive down to half that
 function status(html){ $('status').innerHTML = html; }
 
-// ---------- sizing ----------
 const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
 ro.observe(cv);
 
+// ---------- One Euro filter: steady when still, instant when moving ----------
+class OneEuro {
+  constructor(minCut, beta){ this.minCut = minCut; this.beta = beta; this.x = null; this.dx = 0; this.t = 0; }
+  filter(v, t){
+    if (this.x === null) { this.x = v; this.t = t; return v; }
+    const dt = Math.max(0.004, (t - this.t) / 1000); this.t = t;
+    const a = c => { const r = 2 * Math.PI * c * dt; return r / (r + 1); };
+    this.dx += a(1) * ((v - this.x) / dt - this.dx);
+    this.x += a(this.minCut + this.beta * Math.abs(this.dx)) * (v - this.x);
+    return this.x;
+  }
+}
+
 // ---------- audio ----------
 function buildAudio(){
-  ac = new (window.AudioContext || window.webkitAudioContext)();
+  ac = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
   master = ac.createGain(); master.gain.value = st.vol;
-  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
-  const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
-  dl.delayTime.value = 0.28; fb.gain.value = 0.32; wet.gain.value = 0.22;
-  master.connect(comp); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(comp);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 5;
+  const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), tone = ac.createBiquadFilter();
+  dl.delayTime.value = 0.31; fb.gain.value = 0.35; wet.gain.value = 0.2; tone.type = 'lowpass'; tone.frequency.value = 2800;
+  master.connect(comp); master.connect(dl); dl.connect(tone); tone.connect(fb); fb.connect(dl); tone.connect(wet); wet.connect(comp);
   analyser = ac.createAnalyser(); analyser.fftSize = 2048;
   comp.connect(analyser); analyser.connect(ac.destination);
   const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
@@ -172,104 +194,122 @@ function makeVoice(v, nb){
   const f = ac.createBiquadFilter(), amp = ac.createGain();
   const nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
   o1.type = v.wave; o2.type = v.wave === 'sine' ? 'triangle' : 'square';
-  g2.gain.value = v.wave === 'sine' ? 0.22 : 0.16;
+  g2.gain.value = v.wave === 'sine' ? 0.2 : 0.14;
   o1.frequency.value = v.lo; o2.frequency.value = v.wave === 'sine' ? v.lo * 2 : v.lo;
   lfo.frequency.value = 5; lfoG.gain.value = 0;
   lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
-  f.type = 'lowpass'; f.frequency.value = 2000; f.Q.value = v.wave === 'sine' ? 0.7 : 5;
+  f.type = 'lowpass'; f.frequency.value = 2000; f.Q.value = v.wave === 'sine' ? 0.7 : 4;
   o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(amp);
   nz.buffer = nb; nz.loop = true; nf.type = 'bandpass'; nf.Q.value = 6;
   nz.connect(nf); nf.connect(ng); ng.gain.value = 0; ng.connect(amp);
   amp.gain.value = 0; amp.connect(master);
   [o1, o2, lfo, nz].forEach(n => n.start());
-  return {...v, o1, o2, lfo, lfoG, f, amp, ng, nf, on:false, x:0, y:0, p:0, freq:v.lo, trail:[]};
+  return {...v, o1, o2, lfoG, lfo, f, amp, ng, nf, on:false, x:0, y:0, p:0, freq:v.lo, trail:[]};
 }
 function snapSemis(s, oct){
   let best = 0, bd = 1e9;
-  for (let o = 0; o <= oct; o++) for (const d of PENTA) { const c = o * 12 + d; if (c > oct * 12) continue; const dd = Math.abs(c - s); if (dd < bd) { bd = dd; best = c; } }
+  for (let o = 0; o <= oct; o++) for (const d of PENTA) { const c = o * 12 + d; if (c > oct * 12) continue; if (Math.abs(c - s) < bd) { bd = Math.abs(c - s); best = c; } }
   return best;
 }
 function range(i){ return st.mode === 'solo' ? {lo:130.81, oct:3} : {lo:VOICES[i].lo, oct:VOICES[i].oct}; }
+function semisAt(ny, i){ let s = (1 - clamp(ny, 0, 1)) * range(i).oct * 12; return st.snap ? snapSemis(s, range(i).oct) : s; }
 function play(v, i, h){
-  const t = ac.currentTime, R = range(i);
-  let semis = (1 - clamp(h.ny, 0, 1)) * R.oct * 12;
-  if (st.snap) semis = snapSemis(semis, R.oct);
-  const fr = R.lo * 2 ** (semis / 12), p = h.p, glide = st.snap ? 0.012 : 0.06;
+  const t = ac.currentTime, R = range(i), fr = R.lo * 2 ** (semisAt(h.ny, i) / 12), p = h.p;
+  const glide = st.snap ? 0.01 : 0.022;                        // a real theremin follows the hand almost instantly
   v.o1.frequency.setTargetAtTime(fr, t, glide);
   v.o2.frequency.setTargetAtTime(v.wave === 'sine' ? fr * 2 : fr, t, glide);
-  v.o2.detune.setTargetAtTime(6 + (1 - p) * 28, t, 0.1);
-  v.amp.gain.setTargetAtTime((0.1 + 0.9 * p) * v.lvl, t, 0.05);
-  v.f.frequency.setTargetAtTime(350 + p * p * 7500, t, 0.05);
-  v.ng.gain.setTargetAtTime((1 - p) ** 2 * 0.6, t, 0.08);
-  v.nf.frequency.setTargetAtTime(fr * 2, t, 0.05);
-  v.lfo.frequency.setTargetAtTime(2.5 + h.zx * 5.5, t, 0.1);
-  v.lfoG.gain.setTargetAtTime(fr * 0.035 * h.zx, t, 0.1);
-  v.freq = fr; v.p += (p - v.p) * 0.3; v.on = true;
-  v.x = v.x ? v.x + (h.x - v.x) * 0.45 : h.x; v.y = v.y ? v.y + (h.y - v.y) * 0.45 : h.y;
+  v.o2.detune.setTargetAtTime(5 + (1 - p) * 26, t, 0.08);
+  v.amp.gain.setTargetAtTime((0.04 + 0.96 * p * p) * v.lvl, t, 0.03);
+  v.f.frequency.setTargetAtTime(300 + p * p * 8000, t, 0.04);
+  v.ng.gain.setTargetAtTime((1 - p) ** 2 * 0.55, t, 0.06);
+  v.nf.frequency.setTargetAtTime(fr * 2, t, 0.04);
+  v.lfo.frequency.setTargetAtTime(3 + h.zx * 5, t, 0.1);
+  v.lfoG.gain.setTargetAtTime(fr * 0.03 * h.zx * h.zx, t, 0.1);
+  v.freq = fr; v.p = p; v.on = true; v.x = h.x; v.y = h.y;
 }
 function hush(v){
   if (!v.on) return;
   const t = ac.currentTime;
-  v.amp.gain.setTargetAtTime(0, t, 0.12); v.ng.gain.setTargetAtTime(0, t, 0.12);
+  v.amp.gain.setTargetAtTime(0, t, 0.09); v.ng.gain.setTargetAtTime(0, t, 0.09);
   v.on = false; v.trail = [];
 }
 
 // ---------- Roboflow hand tracking ----------
 function fit(){
-  const vw = vid.videoWidth || 16, vh = vid.videoHeight || 10, s = Math.max(W / vw, H / vh);
+  const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, s = Math.max(W / vw, H / vh);
   return {s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh};
 }
-function toHand(pr){
+function toDet(pr){
   const F = fit(), b = pr.bbox;
-  const x = W - (F.ox + b.x * F.s), y = F.oy + b.y * F.s;           // mirrored, like a selfie
-  const size = Math.max(b.width, b.height) / F.vh;                  // bigger box = closer hand
-  return {x, y, w:b.width * F.s, h:b.height * F.s, p:clamp((size - 0.1) / 0.36, 0, 1), conf:pr.confidence, cls:pr.class};
+  return {x:(W - (F.ox + b.x * F.s)) / W, y:(F.oy + b.y * F.s) / H, w:b.width * F.s / W, h:b.height * F.s / H,
+          s:Math.sqrt(b.width * b.height) / F.vh, conf:pr.confidence};
+}
+function iou(a, b){
+  const x1 = Math.max(a.x - a.w / 2, b.x - b.w / 2), x2 = Math.min(a.x + a.w / 2, b.x + b.w / 2);
+  const y1 = Math.max(a.y - a.h / 2, b.y - b.h / 2), y2 = Math.min(a.y + a.h / 2, b.y + b.h / 2);
+  const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  return i / (a.w * a.h + b.w * b.h - i || 1);
+}
+function merge(list){
+  const keep = [];
+  for (const d of list.sort((a, b) => b.conf - a.conf)) if (!keep.some(k => iou(k, d) > 0.3)) keep.push(d);
+  return keep;
+}
+function updateTracks(dets, now){
+  const used = new Set();
+  for (const t of tracks) {
+    let best = -1, bd = 0.2;
+    dets.forEach((d, i) => { if (used.has(i) || d.conf < keepConf()) return; const dd = Math.hypot(d.x - t.rx, d.y - t.ry); if (dd < bd) { bd = dd; best = i; } });
+    if (best < 0) continue;
+    const d = dets[best]; used.add(best);
+    t.vx = (d.x - t.rx) / Math.max(0.016, (now - t.seen) / 1000); t.vy = (d.y - t.ry) / Math.max(0.016, (now - t.seen) / 1000);
+    t.rx = d.x; t.ry = d.y; t.seen = now; t.box = d; t.hits++;
+    t.x = t.fx.filter(d.x, now); t.y = t.fy.filter(d.y, now); t.s = t.fs.filter(d.s, now);
+  }
+  dets.forEach((d, i) => {
+    if (used.has(i) || d.conf < startConf()) return;
+    const t = {id:nextId++, rx:d.x, ry:d.y, x:d.x, y:d.y, s:d.s, vx:0, vy:0, seen:now, hits:1, box:d,
+               fx:new OneEuro(1.4, 6), fy:new OneEuro(1.4, 6), fs:new OneEuro(0.9, 3)};
+    t.fx.filter(d.x, now); t.fy.filter(d.y, now); t.fs.filter(d.s, now); tracks.push(t);
+  });
+  tracks = tracks.filter(t => now - t.seen < 400);   // ride out brief misses instead of cutting the note
+}
+// distance range adapts to each player's reach, so small pushes toward the camera matter
+const reach = {lo:0.16, hi:0.3};
+function prox(s){
+  reach.lo = Math.min(reach.lo, s); reach.hi = Math.max(reach.hi, s);
+  return clamp((s - reach.lo) / Math.max(0.06, reach.hi - reach.lo), 0, 1) ** 0.85;
 }
 async function loadModel(){
   const ids = $('model').value.split('+');
   engine = engine || new inferencejs.InferenceEngine();
   for (const w of wids) { try { await engine.stopWorker(w); } catch(e){} }
-  wids = []; loadT = performance.now();
-  const tick = setInterval(() => status('Loading Roboflow hand tracking… <b>' + Math.round((performance.now() - loadT) / 1000) + 's</b> (first load takes about 10s)'), 250);
-  const opts = [{scoreThreshold:0.1, maxNumBoxes:6, iouThreshold:0.45}];
-  for (const id of ids) {
+  wids = []; tracks = [];
+  const t0 = performance.now();
+  const tick = setInterval(() => status('Loading Roboflow hand tracking… <b>' + Math.round((performance.now() - t0) / 1000) + 's</b>'), 250);
+  const opts = [{scoreThreshold:0.06, maxNumBoxes:8, iouThreshold:0.45}];
+  await Promise.all(ids.map(async id => {
     const parts = id.split('/'), last = parts[parts.length - 1];
     try {
       wids.push(/^\d+$/.test(last)
-        ? await engine.startWorker(parts.slice(0, -1).join('/'), +last, KEY, opts)   // project/version
-        : await engine.startWorkerByModelId(id, KEY, opts));                         // workspace/model-slug
+        ? await engine.startWorker(parts.slice(0, -1).join('/'), +last, KEY, opts)
+        : await engine.startWorkerByModelId(id, KEY, opts));
     } catch (e) { console.error('Model failed', id, e); }
-  }
+  }));
   clearInterval(tick); seenAt = performance.now();
-  status(wids.length ? '<b>Ready.</b> Hold an open palm up to the camera.' : 'Hand model failed to load. Drag on the stage to play.');
-}
-function iou(a, b){
-  const ax = a.bbox, bx = b.bbox;
-  const x1 = Math.max(ax.x - ax.width / 2, bx.x - bx.width / 2), x2 = Math.min(ax.x + ax.width / 2, bx.x + bx.width / 2);
-  const y1 = Math.max(ax.y - ax.height / 2, bx.y - bx.height / 2), y2 = Math.min(ax.y + ax.height / 2, bx.y + bx.height / 2);
-  const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-  return i / (ax.width * ax.height + bx.width * bx.height - i || 1);
-}
-function merge(list){
-  const keep = [];
-  for (const p of list.sort((a, b) => b.confidence - a.confidence)) if (!keep.some(k => iou(k, p) > 0.35)) keep.push(p);
-  return keep;
+  status(wids.length ? '<b>Ready.</b> Raise an open hand.' : 'Hand tracking failed to load. Drag on the stage to play.');
 }
 let busy = false, frames = 0, fpsT = performance.now();
 async function inferLoop(){
   if (wids.length && !busy && vid.readyState >= 2) {
     busy = true;
     try {
-      let all = [];
-      for (const w of wids) {
-        const img = new inferencejs.CVImage(vid);
-        const preds = await engine.infer(w, img);
-        img.dispose && img.dispose();
-        all = all.concat((preds || []).filter(p => p.bbox && p.confidence >= st.conf));
-      }
-      camHands = merge(all).map(toHand);
-      lastInf = performance.now(); frames++;
-      if (camHands.length) seenAt = lastInf;
+      const res = await Promise.all(wids.map(async w => engine.infer(w, await createImageBitmap(vid))));
+      const now = performance.now();
+      const dets = merge(res.flat().filter(p => p && p.bbox).map(toDet));
+      lastBoxes = dets.filter(d => d.conf >= keepConf());
+      updateTracks(dets, now);
+      frames++; if (tracks.length) seenAt = now;
     } catch (e) { console.warn(e); }
     busy = false;
   }
@@ -277,93 +317,114 @@ async function inferLoop(){
   if (wids.length && now - fpsT > 1000) {
     st.fps = frames; frames = 0; fpsT = now;
     status(now - seenAt > 2500
-      ? 'No hand seen yet. Hold an <b>open palm</b> toward the camera, about an arm\'s length away, in good light.'
-      : '<b>Tracking hands</b> with Roboflow · ' + st.fps + ' fps');
+      ? 'Looking for hands. Hold an <b>open palm</b> toward the camera, in good light.'
+      : '<b>Tracking</b> with Roboflow · ' + st.fps + ' fps');
   }
   requestAnimationFrame(inferLoop);
 }
 
-// ---------- touch / mouse fallback ----------
-function ptr(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) * dpr, y:(e.clientY - r.top) * dpr, p:e.pressure && e.pressure !== 0.5 ? clamp(e.pressure, 0.3, 1) : 0.7, w:0, h:0, touch:true}; }
+// ---------- touch / mouse ----------
+function ptr(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height, p:e.pressure && e.pressure !== 0.5 ? clamp(e.pressure, 0.3, 1) : 0.75, touch:true}; }
 cv.addEventListener('pointerdown', e => { if (!ac) return; cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, ptr(e)); });
 cv.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) pointers.set(e.pointerId, ptr(e)); });
 ['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, e => pointers.delete(e.pointerId)));
 
-// ---------- assign hands to voices ----------
-function allHands(){
-  const cam = performance.now() - lastInf < 400 ? camHands : [];
+function hands(now){
+  // keep the newest estimate moving through tiny gaps between frames
+  const cam = tracks.filter(t => t.hits > 1 || now - t.seen < 120).map(t => {
+    const gap = Math.min(0.08, (now - t.seen) / 1000);
+    return {x:clamp(t.x + t.vx * gap * 0.5, 0, 1), y:clamp(t.y + t.vy * gap * 0.5, 0, 1), p:prox(t.s)};
+  });
   return cam.concat([...pointers.values()]);
 }
 function assign(hs){
   const out = [null, null];
   for (const h of hs) {
-    if (st.mode === 'solo') { if (!out[0] || h.p > out[0].p) out[0] = {...h, zx:Math.abs(h.x / W - 0.5) * 2, ny:h.y / H}; continue; }
-    const z = h.x < W / 2 ? 0 : 1, zx = z === 0 ? 1 - h.x / (W / 2) : (h.x - W / 2) / (W / 2);
-    if (!out[z] || h.p > out[z].p) out[z] = {...h, zx:clamp(zx, 0, 1), ny:h.y / H};
+    if (st.mode === 'solo') { if (!out[0] || h.p > out[0].p) out[0] = {...h, zx:Math.abs(h.x - 0.5) * 2, ny:h.y}; continue; }
+    const z = h.x < 0.5 ? 0 : 1, zx = z === 0 ? 1 - h.x * 2 : (h.x - 0.5) * 2;
+    if (!out[z] || h.p > out[z].p) out[z] = {...h, zx:clamp(zx, 0, 1), ny:h.y};
   }
   return out;
 }
 
 // ---------- drawing ----------
 function noteName(f){ const m = Math.round(12 * Math.log2(f / 440) + 69); return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 function rails(x0, x1, i, col){
   const R = range(i);
-  g.font = (11 * dpr) + 'px Archivo, sans-serif'; g.textBaseline = 'middle';
+  g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.textBaseline = 'middle';
   for (let o = 0; o <= R.oct; o++) for (const d of PENTA) {
     const s = o * 12 + d; if (s > R.oct * 12) continue;
     const y = H * (1 - s / (R.oct * 12)), root = d === 0;
-    g.strokeStyle = root ? col + '55' : 'rgba(244,234,219,0.09)'; g.lineWidth = root ? 1.5 * dpr : dpr;
-    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
-    if (root || st.snap) { g.fillStyle = root ? col : 'rgba(244,234,219,0.45)'; g.fillText(noteName(R.lo * 2 ** (s / 12)), x0 + 8 * dpr, clamp(y, 10 * dpr, H - 10 * dpr)); }
+    g.strokeStyle = root ? rgba(col, 0.28) : 'rgba(238,243,239,0.06)'; g.lineWidth = dpr;
+    g.beginPath(); g.moveTo(x0 + 44 * dpr, y); g.lineTo(x1 - 12 * dpr, y); g.stroke();
+    if (root || st.snap) { g.fillStyle = root ? rgba(col, 0.8) : 'rgba(238,243,239,0.35)'; g.fillText(noteName(R.lo * 2 ** (s / 12)), x0 + 14 * dpr, clamp(y, 10 * dpr, H - 10 * dpr)); }
   }
 }
+function brackets(b){
+  const x = b.x * W - b.w * W / 2, y = b.y * H - b.h * H / 2, w = b.w * W, h = b.h * H, k = Math.min(w, h) * 0.22;
+  g.strokeStyle = 'rgba(238,243,239,0.45)'; g.lineWidth = 1.2 * dpr; g.beginPath();
+  [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([px, py, sx, sy]) => { g.moveTo(px + sx * k, py); g.lineTo(px, py); g.lineTo(px, py + sy * k); });
+  g.stroke();
+}
 function draw(){
+  const now = performance.now();
   g.clearRect(0, 0, W, H);
   if (st.cam && vid.readyState >= 2) {
     const F = fit();
-    g.save(); g.translate(W, 0); g.scale(-1, 1); g.globalAlpha = 0.6;
-    g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore();
-    g.fillStyle = 'rgba(18,10,6,0.45)'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W, 0); g.scale(-1, 1);
+    g.filter = 'grayscale(1) contrast(1.15) brightness(0.6)';
+    g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore(); g.filter = 'none';
+    g.fillStyle = 'rgba(8,34,36,0.62)'; g.fillRect(0, 0, W, H);
   } else {
-    const gr = g.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, W * 0.7);
-    gr.addColorStop(0, '#2f1d13'); gr.addColorStop(1, '#120a06'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gr = g.createRadialGradient(W / 2, H * 0.3, 0, W / 2, H * 0.3, W * 0.75);
+    gr.addColorStop(0, '#12393a'); gr.addColorStop(1, '#081a1c'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   if (st.mode === 'duet') {
     rails(0, W / 2, 0, VOICES[0].color); rails(W / 2, W, 1, VOICES[1].color);
-    g.strokeStyle = 'rgba(244,234,219,0.25)'; g.setLineDash([6 * dpr, 8 * dpr]); g.lineWidth = dpr;
-    g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(238,243,239,0.12)'; g.lineWidth = dpr;
+    g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
   } else rails(0, W, 0, VOICES[0].color);
 
-  const hs = allHands();
-  // raw Roboflow detections
-  for (const h of hs) if (!h.touch) {
-    g.strokeStyle = 'rgba(244,234,219,0.5)'; g.lineWidth = 1.5 * dpr;
-    g.strokeRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
-    g.fillStyle = 'rgba(244,234,219,0.7)'; g.font = (11 * dpr) + 'px Archivo, sans-serif'; g.textBaseline = 'bottom';
-    g.fillText('hand ' + Math.round(h.conf * 100) + '%', h.x - h.w / 2, h.y - h.h / 2 - 3 * dpr);
-  }
+  for (const b of lastBoxes) brackets(b);
+
+  // slowly relax the reach range so it re-learns if the player moves
+  reach.lo = Math.min(reach.lo + 0.00025, 0.2); reach.hi = Math.max(reach.hi - 0.00025, 0.24);
+
   if (ac) {
-    const a = assign(hs);
+    const a = assign(hands(now));
     voices.forEach((v, i) => { if (a[i] && !(st.mode === 'solo' && i === 1)) play(v, i, a[i]); else hush(v); });
   }
-  for (const v of voices) {
-    if (!v.on) continue;
-    v.trail.push([v.x, v.y]); if (v.trail.length > 24) v.trail.shift();
-    g.strokeStyle = v.color + '66'; g.lineWidth = 3 * dpr; g.beginPath();
-    v.trail.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
-    const r = (18 + 54 * v.p) * dpr, gl = g.createRadialGradient(v.x, v.y, 0, v.x, v.y, r * 2.2);
-    gl.addColorStop(0, v.color); gl.addColorStop(0.35, v.color + '88'); gl.addColorStop(1, v.color + '00');
-    g.fillStyle = gl; g.beginPath(); g.arc(v.x, v.y, r * 2.2, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#21140d'; g.font = 'bold ' + (14 * dpr) + 'px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(noteName(v.freq), v.x, v.y);
-    g.fillStyle = v.color; g.font = (12 * dpr) + 'px Archivo, sans-serif';
-    g.fillText(v.name + ' · ' + Math.round(v.freq) + ' Hz', v.x, v.y + r + 14 * dpr); g.textAlign = 'start';
-  }
+  voices.forEach((v, i) => {
+    if (!v.on) return;
+    const x = v.x * W, y = v.y * H, col = v.color;
+    const x0 = st.mode === 'duet' ? (i ? W / 2 : 0) : 0, x1 = st.mode === 'duet' ? (i ? W : W / 2) : W;
+    // pitch line across the player's side
+    g.strokeStyle = rgba(col, 0.55); g.lineWidth = dpr; g.beginPath(); g.moveTo(x0 + 44 * dpr, y); g.lineTo(x1 - 12 * dpr, y); g.stroke();
+    // trail
+    v.trail.push([x, y]); if (v.trail.length > 30) v.trail.shift();
+    for (let k = 1; k < v.trail.length; k++) {
+      g.strokeStyle = rgba(col, k / v.trail.length * 0.5); g.lineWidth = (1 + k / v.trail.length * 2) * dpr;
+      g.beginPath(); g.moveTo(...v.trail[k - 1]); g.lineTo(...v.trail[k]); g.stroke();
+    }
+    // rings: size and brightness follow how close the hand is
+    const r = (14 + 46 * v.p) * dpr;
+    g.save(); g.shadowColor = col; g.shadowBlur = (10 + 30 * v.p) * dpr;
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, 5 * dpr, 0, Math.PI * 2); g.fill(); g.restore();
+    [1, 1.6, 2.3].forEach((m, k) => { g.strokeStyle = rgba(col, (0.85 - k * 0.28) * (0.4 + 0.6 * v.p)); g.lineWidth = (1.6 - k * 0.4) * dpr; g.beginPath(); g.arc(x, y, r * m, 0, Math.PI * 2); g.stroke(); });
+    // note label
+    const right = x < (x0 + x1) / 2;
+    g.textAlign = right ? 'left' : 'right'; g.textBaseline = 'alphabetic';
+    const lx = x + (right ? 1 : -1) * (r * 2.3 + 14 * dpr);
+    g.fillStyle = col; g.font = `italic ${38 * dpr}px "Instrument Serif", Georgia, serif`; g.fillText(noteName(v.freq), lx, y + 6 * dpr);
+    g.fillStyle = 'rgba(238,243,239,0.6)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.fillText(v.name + ' · ' + Math.round(v.freq) + ' Hz', lx, y + 24 * dpr);
+    g.textAlign = 'start';
+  });
   if (analyser) {
     const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
-    const base = H * 0.9, amp = H * 0.07;
-    g.strokeStyle = 'rgba(244,234,219,0.55)'; g.lineWidth = 2 * dpr; g.beginPath();
-    for (let k = 0; k < buf.length; k += 4) { const x = k / buf.length * W, y = base + (buf[k] - 128) / 128 * amp; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    const base = H * 0.92, amp = H * 0.05;
+    g.strokeStyle = 'rgba(238,243,239,0.35)'; g.lineWidth = 1.2 * dpr; g.beginPath();
+    for (let k = 0; k < buf.length; k += 3) { const x = k / buf.length * W, y = base + (buf[k] - 128) / 128 * amp; k ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
   }
   requestAnimationFrame(draw);
@@ -377,7 +438,7 @@ async function start(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('No camera here. <b>Drag on the stage</b> to play.'); return; }
   status('Asking for the camera…');
   try {
-    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:60}}, audio:false});
     vid.srcObject = s; await vid.play(); st.cam = true;
   } catch (e) { status('Camera blocked. <b>Drag on the stage</b> to play, or allow the camera and reload.'); return; }
   await loadModel();
@@ -389,7 +450,7 @@ $('start').addEventListener('click', start);
 function seg(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $(id).children) x.setAttribute('aria-pressed', x === b); fn(b.dataset.v); }); }
 seg('mode', v => { st.mode = v; });
 seg('snap', v => { st.snap = v === '1'; });
-$('conf').addEventListener('input', e => { st.conf = +e.target.value; });
+$('sens').addEventListener('input', e => { st.sens = +e.target.value; });
 $('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
 $('model').addEventListener('change', () => { if (st.cam) loadModel(); });
 }
