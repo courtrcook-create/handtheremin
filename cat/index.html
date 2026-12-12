@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catmosphere</title>
+<meta name="claude:search" content="Catmosphere is a camera music toy for cats. Roboflow spots the cat in the browser; getting close brings a soft purr, moving sets off bird-like chirps, pouncing makes a springy boing and rolling makes a swooshing wave. Yellow and blue fireflies flee the cat on screen and squeak when pawed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d1530;--panel:#251c3d;--rule:#3a2f58;--ink:#f5eefc;--dim:#b9add2;--gold:#ffe066;--blue:#6fa8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+h1{font-size:clamp(40px,6vw,58px)}
+h1 span{color:var(--gold)}
+header p{margin:0;color:var(--dim);max-width:46ch}
+</style>
+<header><div class="wrap">
+  <h1>Cat<span>mosphere</span></h1>
+  <p>Music your cat plays. Getting close, prowling, pouncing and rolling all sound different, and fireflies on screen are there to be caught.</p>
+</div></header>
+
+<style>
+.stage{position:relative;background:#120d20;border-radius:22px;overflow:hidden;aspect-ratio:16/9;max-height:78vh;width:100%;box-shadow:0 0 0 1px var(--rule),0 30px 80px -30px #000c}
+@media(max-width:700px){.stage{aspect-ratio:auto;height:72vh}}
+.stage:fullscreen{max-height:none;border-radius:0;aspect-ratio:auto}
+#stage{display:block;width:100%;height:100%;touch-action:none}
+#vid{display:none}
+.pill{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);background:#120d20cc;backdrop-filter:blur(8px);border:1px solid var(--rule);border-radius:999px;padding:7px 16px;font-size:14px;pointer-events:none}
+.gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(110% 90% at 50% 30%,#33285a 0,#120d20 72%)}
+.gate[hidden]{display:none}
+.gate h2{font-size:clamp(36px,5vw,56px);margin:12px 0 12px}
+.gate p{max-width:48ch;margin:0 auto 26px;color:var(--dim)}
+.go{background:var(--gold);color:#1d1530;border:0;border-radius:999px;padding:0 34px;min-height:52px;font-weight:600;font-size:17px;cursor:pointer}
+.alt{display:inline-block;margin-top:14px;color:var(--dim);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.alt input{display:none}
+</style>
+<main class="wrap">
+  <div class="stage" id="box">
+    <canvas id="stage" aria-label="Your cat on camera, with fireflies to chase and paw"></canvas>
+    <video id="vid" playsinline muted></video>
+    <div class="pill" id="status">Press start, then set the screen where your cat can see it</div>
+    <div class="gate" id="gate">
+      <div>
+        <svg width="120" height="96" viewBox="0 0 120 96" aria-hidden="true">
+          <path d="M22 86 Q20 40 30 22 L40 40 Q60 32 80 40 L90 22 Q100 40 98 86 Z" fill="#f5eefc"/>
+          <circle cx="46" cy="60" r="5" fill="#1d1530"/><circle cx="74" cy="60" r="5" fill="#1d1530"/>
+          <path d="M56 70 L64 70 L60 75 Z" fill="#ff9ec7"/>
+          <circle cx="14" cy="18" r="5" fill="#ffe066"/><circle cx="106" cy="12" r="4" fill="#6fa8ff"/>
+        </svg>
+        <h2>Ready for your cat</h2>
+        <p>Prop up a phone or tablet at cat height and allow the camera. Roboflow spots your cat right in the browser and the video never leaves the device. Sounds stay soft for sensitive ears.</p>
+        <button class="go" id="start">Start</button><br>
+        <label class="alt">or play a cat video<input type="file" id="file" accept="video/*"></label>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:end;padding-block:18px 6px}
+.ctl{display:grid;gap:6px;font-size:13px;color:var(--dim)}
+input[type=range]{accent-color:var(--gold);width:160px;min-height:44px}
+input[type=text]{background:var(--panel);border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 16px;font-size:16px;width:200px}
+.btn{border:1px solid var(--rule);background:var(--panel);border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;cursor:pointer;font-size:15px}
+.btn input{display:none}
+.btn[aria-pressed=true]{background:var(--gold);color:#1d1530;border-color:var(--gold)}
+</style>
+<section class="wrap controls" aria-label="Settings">
+  <label class="ctl">Cat's name<input type="text" id="name" placeholder="Your cat" maxlength="20"></label>
+  <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+  <label class="ctl">Fireflies<input id="bugs" type="range" min="0" max="10" step="1" value="5"></label>
+  <button class="btn" id="lure" aria-pressed="true">Lure chirps</button>
+  <button class="btn" id="full">Full screen</button>
+  <label class="btn">Play a cat video<input type="file" id="file2" accept="video/*"></label>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding-top:22px}
+.how div{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px 20px}
+.how h3{font-size:24px;margin-bottom:4px}
+.how p{margin:0;color:var(--dim);font-size:15px}
+</style>
+<section class="wrap" aria-label="What your cat can do">
+  <div class="how">
+    <div><h3 style="color:var(--gold)">Come close</h3><p>A soft, breathing purr grows as your cat nears the camera and settles. Far away it turns to light, airy chimes.</p></div>
+    <div><h3 style="color:var(--blue)">Prowl</h3><p>Moving sets off little bird-like chirps, faster as your cat speeds up, panned to where it goes.</p></div>
+    <div><h3 style="color:#ff9ec7">Pounce</h3><p>A sudden leap makes a springy boing, a sparkle of notes and scatters the fireflies.</p></div>
+    <div><h3 style="color:#b8f0c8">Roll</h3><p>Wriggling and rolling in place sends a swooshing wave of sound rising and falling.</p></div>
+    <div><h3 style="color:var(--gold)">Paw the screen</h3><p>Fireflies run from your cat. A paw tap on one catches it with a squeak and a chime.</p></div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--rule);margin-top:34px;padding:20px 0 34px;color:var(--dim);font-size:14px}
+footer a{color:var(--ink)}
+</style>
+<footer><div class="wrap">Cat spotting by <a href="https://roboflow.com">Roboflow</a>, running on your device. Keep the volume low and let your cat choose to play. Also try <a href="../">Theremin by hand</a>, <a href="../chorus/">Chorus of light</a> and <a href="../yoga/">Flow sound</a>.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/inferencejs@1.3.0/dist/inference.js"></script>
+<script>
+{
+const KEY = 'rf_3bc6TddUqWP6dwLkBVFRXpsT0Xl1'; // Roboflow publishable key (browser-safe)
+const MODELS = [['cat-detection-paxzh', 1], ['human-and-animal-detection-yngcu', 9]];
+const $ = id => document.getElementById(id);
+const cv = $('stage'), g = cv.getContext('2d'), vid = $('vid');
+const tiny = document.createElement('canvas'); tiny.width = 64; tiny.height = 36;
+const tg = tiny.getContext('2d', {willReadFrequently:true});
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mtof = m => 440 * 2 ** ((m - 69) / 12);
+const SCALE = [0, 2, 4, 7, 9];                    // pentatonic: nothing a cat could play sounds wrong
+const KEYROOT = 65;                                // F4
+
+let W = 0, H = 0, dpr = 1, ac, master, bus, analyser, purr = {}, pad = [], engine, wids = [], mirror = true, running = false, wake = null;
+const st = {vol:0.5, nBugs:5, lure:true, cat:null, prox:0, speed:0, wig:0, asp:null, aspRate:0, cx:0.5, cy:0.5, lastSeen:0,
+            lastPounce:0, lastRoll:0, nextChirp:0, nextLure:0, mood:'Waiting for a cat', catches:0, paws:[], sparks:[], waves:[]};
+let bugs = [], prevLuma = null, rr = 0; const lastPreds = {};
+
+const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
+ro.observe(cv);
+function status(t){ $('status').textContent = t; }
+const catName = () => $('name').value.trim() || 'Your cat';
+function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
+
+// ---------- sound, kept soft ----------
+function room(sec){
+  const n = ac.sampleRate * sec, b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4; }
+  return b;
+}
+function buildAudio(){
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = st.vol;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 6;
+  const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 7000;   // no harsh highs
+  bus = ac.createGain(); const verb = ac.createConvolver(), wet = ac.createGain(); verb.buffer = room(2.6); wet.gain.value = 0.35;
+  bus.connect(master); bus.connect(verb); verb.connect(wet); wet.connect(master);
+  master.connect(soft); soft.connect(comp); analyser = ac.createAnalyser(); analyser.fftSize = 1024; comp.connect(analyser); analyser.connect(ac.destination);
+  // a quiet bed of three notes
+  const pb = ac.createGain(); pb.gain.value = 0.04; pb.connect(bus); purr.padBus = pb;
+  [0, 7, 16].forEach(iv => { const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sine'; o.frequency.value = mtof(KEYROOT - 12 + iv); gg.gain.value = 0.5; o.connect(gg); gg.connect(pb); o.start(); pad.push(o); });
+  // the purr: a low rumble pulsing about 26 times a second, breathing in and out
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  purr.noise = nb;
+  const src = ac.createBufferSource(); src.buffer = nb; src.loop = true;
+  const saw = ac.createOscillator(); saw.type = 'sawtooth'; saw.frequency.value = 48;
+  const sg = ac.createGain(); sg.gain.value = 0.25;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 1.5;
+  const am = ac.createGain(); am.gain.value = 0.5;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 26; lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+  const out = ac.createGain(); out.gain.value = 0;
+  src.connect(lp); saw.connect(sg); sg.connect(lp); lp.connect(am); am.connect(out); out.connect(bus);
+  [src, saw, lfo].forEach(n => n.start());
+  Object.assign(purr, {out, lp, saw, lfo});
+}
+function pan(node, p){ if (ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = clamp(p, -0.9, 0.9); node.connect(s); s.connect(bus); } else node.connect(bus); }
+function note(i, oct){ const s = SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5); return KEYROOT + s + 12 * (oct || 0); }
+function chime(midi, vel, p){
+  const t = ac.currentTime, out = ac.createGain(); out.gain.value = vel * 0.18; pan(out, p);
+  [[1, 1, 1.4], [2.01, 0.35, 0.8], [3.02, 0.15, 0.4]].forEach(([r, a, dec]) => {
+    const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sine'; o.frequency.value = mtof(midi) * r;
+    gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(a, t + 0.005); gg.gain.setTargetAtTime(0, t + 0.01, dec / 3);
+    o.connect(gg); gg.connect(out); o.start(t); o.stop(t + dec * 2 + 0.1);
+  });
+}
+function chirp(vel, p, hi){
+  const t = ac.currentTime, n = 2 + Math.floor(Math.random() * 2), base = (hi ? 2600 : 2100) + Math.random() * 600;
+  for (let k = 0; k < n; k++) {
+    const o = ac.createOscillator(), gg = ac.createGain(), t0 = t + k * 0.085;
+    o.type = 'sine'; o.frequency.setValueAtTime(base, t0); o.frequency.exponentialRampToValueAtTime(base * 1.45, t0 + 0.05);
+    gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(vel * 0.07, t0 + 0.008); gg.gain.setTargetAtTime(0, t0 + 0.03, 0.02);
+    o.connect(gg); pan(gg, p); o.start(t0); o.stop(t0 + 0.2);
+  }
+}
+function squeak(p){
+  const t = ac.currentTime, o = ac.createOscillator(), gg = ac.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(2300, t + 0.07); o.frequency.exponentialRampToValueAtTime(1700, t + 0.14);
+  gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.09, t + 0.01); gg.gain.setTargetAtTime(0, t + 0.1, 0.03);
+  o.connect(gg); pan(gg, p); o.start(t); o.stop(t + 0.3);
+}
+function boing(p){
+  const t = ac.currentTime, o = ac.createOscillator(), gg = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.35);
+  const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 18; vg.gain.value = 25; vib.connect(vg); vg.connect(o.frequency);
+  gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.22, t + 0.01); gg.gain.setTargetAtTime(0, t + 0.12, 0.12);
+  o.connect(gg); pan(gg, p); o.start(t); vib.start(t); o.stop(t + 0.8); vib.stop(t + 0.8);
+  [0, 2, 4, 7].forEach((i, k) => setTimeout(() => chime(note(i + 5, 0), 0.7, p), 120 + k * 70));
+}
+function swoosh(p){
+  const t = ac.currentTime, src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gg = ac.createGain();
+  src.buffer = purr.noise; bp.type = 'bandpass'; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(2200, t + 0.6); bp.frequency.exponentialRampToValueAtTime(300, t + 1.3);
+  gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.35, t + 0.5); gg.gain.setTargetAtTime(0, t + 0.8, 0.25);
+  src.connect(bp); bp.connect(gg); pan(gg, p); src.start(t); src.stop(t + 2);
+  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(mtof(KEYROOT - 5), t); o.frequency.exponentialRampToValueAtTime(mtof(KEYROOT + 7), t + 0.6); o.frequency.exponentialRampToValueAtTime(mtof(KEYROOT - 5), t + 1.3);
+  og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.08, t + 0.3); og.gain.setTargetAtTime(0, t + 0.9, 0.2);
+  o.connect(og); pan(og, p); o.start(t); o.stop(t + 2);
+}
+
+// ---------- fireflies ----------
+const BUGCOL = ['#ffe066', '#6fa8ff'];
+function spawn(){ return {x:Math.random(), y:0.15 + Math.random() * 0.7, vx:0, vy:0, ph:Math.random() * 6, col:BUGCOL[Math.floor(Math.random() * 2)], born:performance.now()}; }
+function syncBugs(){ while (bugs.length < st.nBugs) bugs.push(spawn()); bugs.length = st.nBugs; }
+function moveBugs(dt, now){
+  for (const b of bugs) {
+    b.ph += dt * 1.7;
+    b.vx += (Math.cos(b.ph * 1.3 + b.y * 9) * 0.25) * dt; b.vy += (Math.sin(b.ph + b.x * 7) * 0.25) * dt;
+    if (st.cat) {                                    // run from the cat
+      const dx = b.x - st.cx, dy = b.y - st.cy, d = Math.hypot(dx, dy) + 0.02, r = 0.18 + st.prox * 0.25;
+      if (d < r) { b.vx += dx / d * (r - d) * 6 * dt; b.vy += dy / d * (r - d) * 6 * dt; }
+    }
+    b.vx *= 0.96; b.vy *= 0.96; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < 0.03 || b.x > 0.97) { b.vx *= -1; b.x = clamp(b.x, 0.03, 0.97); }
+    if (b.y < 0.08 || b.y > 0.92) { b.vy *= -1; b.y = clamp(b.y, 0.08, 0.92); }
+  }
+}
+function scatter(){ for (const b of bugs) { const dx = b.x - st.cx, dy = b.y - st.cy, d = Math.hypot(dx, dy) + 0.05; b.vx += dx / d * 0.9; b.vy += dy / d * 0.9; } }
+cv.addEventListener('pointerdown', e => {
+  if (!ac) return;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  let hit = -1, bd = 0.09;
+  bugs.forEach((b, i) => { const d = Math.hypot((b.x - x) * W / H, b.y - y); if (d < bd) { bd = d; hit = i; } });
+  st.paws.push({x, y, t:performance.now()});
+  if (hit >= 0) {
+    const b = bugs[hit]; squeak((x - 0.5) * 1.6); chime(note(Math.floor((1 - y) * 10), 0), 0.8, (x - 0.5) * 1.6);
+    st.sparks.push({x:b.x, y:b.y, col:b.col, t:performance.now()}); bugs[hit] = spawn(); st.catches++;
+  } else chime(note(Math.floor((1 - y) * 10), -1), 0.35, (x - 0.5) * 1.6);
+});
+
+// ---------- seeing the cat ----------
+function iou(a, b){
+  const x1 = Math.max(a.x - a.w / 2, b.x - b.w / 2), x2 = Math.min(a.x + a.w / 2, b.x + b.w / 2);
+  const y1 = Math.max(a.y - a.h / 2, b.y - b.h / 2), y2 = Math.min(a.y + a.h / 2, b.y + b.h / 2);
+  const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1); return i / (a.w * a.h + b.w * b.h - i || 1);
+}
+async function loadModels(){
+  engine = engine || new inferencejs.InferenceEngine();
+  const t0 = performance.now(), tick = setInterval(() => status('Loading Roboflow cat spotting… ' + Math.round((performance.now() - t0) / 1000) + 's'), 250);
+  await Promise.all(MODELS.map(async ([n, v]) => { try { wids.push(await engine.startWorker(n, v, KEY, [{scoreThreshold:0.2, maxNumBoxes:4}])); } catch (e) { console.error('model failed', n, e); } }));
+  clearInterval(tick);
+  status(wids.length ? 'Ready. Waiting for a cat.' : 'Cat spotting could not load. Movement still plays.');
+}
+let busy = false;
+async function infer(){
+  if (wids.length && !busy && vid.readyState >= 2) {
+    busy = true;
+    try {
+      const w = wids[rr++ % wids.length];
+      lastPreds[w] = {p:await engine.infer(w, await createImageBitmap(vid)), t:performance.now()};
+      const vw = vid.videoWidth, vh = vid.videoHeight, now = performance.now();
+      const dets = Object.values(lastPreds).filter(x => now - x.t < 700).flatMap(x => x.p || [])
+        .filter(p => p.bbox && /cat/i.test(p.class) && p.confidence > 0.35)
+        .map(p => ({x:mirror ? 1 - p.bbox.x / vw : p.bbox.x / vw, y:p.bbox.y / vh, w:p.bbox.width / vw, h:p.bbox.height / vh, c:p.confidence}))
+        .sort((a, b) => b.w * b.h - a.w * a.h);
+      const keep = []; for (const d of dets) if (!keep.some(k => iou(k, d) > 0.4)) keep.push(d);
+      if (keep.length) track(keep[0], now); else if (now - st.lastSeen > 1500 && st.cat) { st.cat = null; status('Waiting for ' + ($('name').value.trim() || 'your cat') + ' to come back'); }
+    } catch (e) { console.warn(e); }
+    busy = false;
+  }
+  requestAnimationFrame(infer);
+}
+function track(d, now){
+  const dt = Math.max(0.03, (now - (st.lastSeen || now)) / 1000), fresh = !st.cat || now - st.lastSeen > 1500;
+  const prox = clamp((Math.sqrt(d.w * d.h) - 0.12) / 0.55, 0, 1), asp = d.h / Math.max(0.01, d.w);
+  if (!fresh) {
+    const sp = Math.hypot(d.x - st.cx, d.y - st.cy) / dt, grow = (prox - st.prox) / dt;
+    st.speed += (clamp(sp, 0, 3) - st.speed) * 0.35;
+    st.aspRate += (Math.abs(asp - st.asp) / dt - st.aspRate) * 0.3;
+    if ((sp > 1.3 || grow > 1.6) && now - st.lastPounce > 1300) { st.lastPounce = now; boing((d.x - 0.5) * 1.6); scatter(); st.waves.push({x:d.x, y:d.y, t:now, col:'#ff9ec7'}); }
+  } else { st.speed = 0; st.aspRate = 0; chime(note(7, 0), 0.6, (d.x - 0.5) * 1.6); status(catName() + ' is here'); }
+  st.cat = d; st.lastSeen = now; st.asp = asp;
+  st.prox += (prox - st.prox) * 0.4; st.cx += (d.x - st.cx) * 0.5; st.cy += (d.y - st.cy) * 0.5;
+}
+function motion(){
+  // wriggling inside the cat's box, even when the box itself stays put, means rolling
+  if (!vid.videoWidth) return;
+  const sw = vid.videoWidth, sh = vid.videoHeight, s = Math.max(64 / sw, 36 / sh);
+  tg.drawImage(vid, (64 - sw * s) / 2, (36 - sh * s) / 2, sw * s, sh * s);
+  const d = tg.getImageData(0, 0, 64, 36).data, luma = new Float32Array(64 * 36);
+  let M = 0, Mw = 0, n = 0, MX = 0, MY = 0, MWt = 0;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; luma[p] = y;
+    if (!prevLuma) continue;
+    const dy = Math.abs(y - prevLuma[p]), px = p % 64 / 64, py = ((p / 64) | 0) / 36, sx = mirror ? 1 - px : px;
+    M += dy; if (dy > 0.06) { MX += sx * dy; MY += py * dy; MWt += dy; }
+    if (st.cat && Math.abs(sx - st.cat.x) < st.cat.w / 2 && Math.abs(py - st.cat.y) < st.cat.h / 2) { Mw += dy; n++; }
+  }
+  prevLuma = luma;
+  st.wig += ((n ? clamp(Mw / n * 12, 0, 1) : 0) - st.wig) * 0.25;
+  st.motion = clamp(M / 2304 * 10, 0, 1);
+  if (!wids.length && MWt > 1) { st.cx += (MX / MWt - st.cx) * 0.2; st.cy += (MY / MWt - st.cy) * 0.2; st.speed += (st.motion * 2 - st.speed) * 0.2; }
+}
+
+// ---------- the music, every frame ----------
+let lastT = performance.now();
+function play(){
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  motion(); syncBugs(); moveBugs(dt, now);
+  if (!ac) return;
+  const t = ac.currentTime, here = !!st.cat, calm = clamp(1 - st.speed * 1.5 - st.wig, 0, 1), p = (st.cx - 0.5) * 1.6;
+  // purr: close and calm. It breathes slowly
+  const breath = 0.75 + 0.25 * Math.sin(now / 1000 * 2.4);
+  purr.out.gain.setTargetAtTime(here ? (0.05 + 0.5 * st.prox * st.prox) * (0.4 + 0.6 * calm) * breath : 0, t, 0.2);
+  purr.lp.frequency.setTargetAtTime(180 + 260 * st.prox, t, 0.3);
+  purr.lfo.frequency.setTargetAtTime(24 + 4 * st.prox, t, 0.5);
+  purr.padBus.gain.setTargetAtTime(0.025 + 0.04 * (here ? st.prox : 0), t, 0.8);
+  // far away: sparse airy chimes
+  if (here && st.prox < 0.35 && Math.random() < dt * (0.6 - st.prox)) chime(note(Math.floor((1 - st.cy) * 8) + 5, 0), 0.4, p);
+  // moving: chirps, faster with speed
+  if ((here || !wids.length) && st.speed > 0.12 && now > st.nextChirp) { chirp(clamp(st.speed, 0.3, 1), p, st.cy < 0.4); st.nextChirp = now + clamp(900 - st.speed * 700, 160, 900); }
+  // rolling: the box wriggles or reshapes without travelling
+  if (here && (st.wig > 0.45 || st.aspRate > 1.4) && st.speed < 0.6 && now - st.lastRoll > 1600) { st.lastRoll = now; swoosh(p); st.waves.push({x:st.cx, y:st.cy, t:now, col:'#b8f0c8'}); }
+  // nobody around: an occasional chirp to say hello
+  if (!here && st.lure && now > st.nextLure) { const b = bugs[Math.floor(Math.random() * bugs.length)]; if (b) chirp(0.5, (b.x - 0.5) * 1.6, true); st.nextLure = now + 7000 + Math.random() * 6000; }
+  st.mood = !here ? (wids.length ? 'Waiting for a cat' : 'Listening for movement') : now - st.lastPounce < 900 ? 'Pounce!' : now - st.lastRoll < 1200 ? 'Rolling' : st.speed > 0.35 ? 'Prowling' : st.prox > 0.55 ? (calm > 0.6 ? 'Purring up close' : 'Up close') : st.prox < 0.2 ? 'Watching from afar' : 'Exploring';
+}
+
+// ---------- picture ----------
+function fit(){ const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, s = Math.max(W / vw, H / vh); return {s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh}; }
+function draw(){
+  const now = performance.now();
+  g.clearRect(0, 0, W, H);
+  if (vid.readyState >= 2) {
+    const F = fit(); g.save(); if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
+    g.filter = 'saturate(0.6) brightness(0.55)'; g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore(); g.filter = 'none';
+  }
+  g.fillStyle = 'rgba(29,21,48,0.5)'; g.fillRect(0, 0, W, H);
+  const sx = x => x * W, sy = y => y * H;
+  // the cat's glow
+  if (st.cat) {
+    const c = st.cat, r = Math.max(c.w * W, c.h * H) * 0.6, gr = g.createRadialGradient(sx(st.cx), sy(st.cy), r * 0.2, sx(st.cx), sy(st.cy), r);
+    gr.addColorStop(0, `rgba(255,224,102,${0.08 + 0.2 * st.prox})`); gr.addColorStop(1, 'rgba(255,224,102,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(sx(st.cx), sy(st.cy), r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(245,238,252,0.5)'; g.lineWidth = 1.5 * dpr; g.setLineDash([4 * dpr, 6 * dpr]);
+    g.beginPath(); g.ellipse(sx(c.x), sy(c.y), c.w * W / 2, c.h * H / 2, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    if (Math.random() < 0.08 && st.speed > 0.15) st.paws.push({x:st.cx, y:st.cy + c.h * 0.4, t:now, cat:true});
+  }
+  // paw prints
+  st.paws = st.paws.filter(p => now - p.t < 2500);
+  for (const p of st.paws) {
+    const a = 1 - (now - p.t) / 2500, x = sx(p.x), y = sy(p.y), s = (p.cat ? 7 : 10) * dpr;
+    g.fillStyle = `rgba(245,238,252,${a * 0.5})`;
+    g.beginPath(); g.ellipse(x, y, s, s * 0.85, 0, 0, Math.PI * 2); g.fill();
+    [[-1.2, -1.3], [-0.4, -1.8], [0.4, -1.8], [1.2, -1.3]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx * s, y + dy * s, s * 0.38, 0, Math.PI * 2); g.fill(); });
+  }
+  // waves from pounces and rolls, sparks from catches
+  st.waves = st.waves.filter(w => now - w.t < 1600);
+  for (const w of st.waves) { const a = (now - w.t) / 1600; g.strokeStyle = rgba(w.col, (1 - a) * 0.8); g.lineWidth = 3 * dpr * (1 - a) + dpr; g.beginPath(); g.arc(sx(w.x), sy(w.y), (30 + a * 300) * dpr, 0, Math.PI * 2); g.stroke(); }
+  st.sparks = st.sparks.filter(s => now - s.t < 900);
+  for (const s of st.sparks) { const a = (now - s.t) / 900; g.fillStyle = rgba(s.col, 1 - a); for (let k = 0; k < 8; k++) { const ang = k / 8 * Math.PI * 2; g.beginPath(); g.arc(sx(s.x) + Math.cos(ang) * a * 60 * dpr, sy(s.y) + Math.sin(ang) * a * 60 * dpr, 3 * dpr * (1 - a), 0, Math.PI * 2); g.fill(); } }
+  // fireflies
+  for (const b of bugs) {
+    const x = sx(b.x), y = sy(b.y), fl = 0.6 + 0.4 * Math.sin(now / 180 + b.ph * 3);
+    g.save(); g.shadowColor = b.col; g.shadowBlur = 22 * dpr;
+    g.fillStyle = rgba(b.col, fl); g.beginPath(); g.arc(x, y, 9 * dpr, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = 'rgba(245,238,252,0.35)'; const wing = Math.sin(now / 40 + b.ph) * 4 * dpr;
+    g.beginPath(); g.ellipse(x - 7 * dpr, y - 6 * dpr, 6 * dpr, 3 * dpr + wing * 0.3, -0.6, 0, Math.PI * 2); g.ellipse(x + 7 * dpr, y - 6 * dpr, 6 * dpr, 3 * dpr + wing * 0.3, 0.6, 0, Math.PI * 2); g.fill();
+  }
+  // mood and catches
+  g.textAlign = 'center'; g.fillStyle = '#f5eefc';
+  g.font = `600 ${Math.round(Math.min(W, H) * 0.07)}px Fredoka, Inter, sans-serif`;
+  g.fillText(st.mood, W / 2, H - 46 * dpr);
+  g.font = `500 ${12 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(245,238,252,0.7)';
+  g.fillText((st.cat ? catName() + ' · closeness ' + Math.round(st.prox * 100) + '%  ·  ' : '') + 'fireflies caught ' + st.catches, W / 2, H - 22 * dpr);
+  g.textAlign = 'start';
+  requestAnimationFrame(draw);
+}
+
+// ---------- start ----------
+async function keepAwake(){ try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && running) keepAwake(); });
+async function boot(){
+  $('gate').hidden = true;
+  if (!ac) buildAudio();
+  if (ac.state === 'suspended') await ac.resume();
+  if (!running) {
+    running = true; syncBugs(); keepAwake();
+    setInterval(play, 33); requestAnimationFrame(draw);
+    loadModels().then(() => requestAnimationFrame(infer));
+  }
+}
+// phones: play through the silent switch, wake audio on any tap
+const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let unlocked = false;
+function unlockAudio(){
+  if (unlocked) return; unlocked = true;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { const a = new Audio(SILENT); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); } catch (e) {}
+}
+['touchend', 'click', 'pointerup'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume(); }, {passive:true}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume(); });
+
+$('start').addEventListener('click', async () => {
+  unlockAudio(); await boot();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('No camera here. Play a cat video instead.'); return; }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
+    vid.srcObject = s; mirror = true; await vid.play();
+  } catch (e) { status('Camera blocked. Play a cat video, or allow the camera and reload.'); }
+});
+async function useVideo(file){
+  if (!file) return;
+  await boot();
+  if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
+  vid.src = URL.createObjectURL(file); vid.loop = true; vid.muted = true; mirror = false; prevLuma = null;
+  await vid.play(); status('Watching your cat video');
+}
+['file', 'file2'].forEach(id => $(id).addEventListener('change', e => { unlockAudio(); useVideo(e.target.files[0]); }));
+$('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
+$('bugs').addEventListener('input', e => { st.nBugs = +e.target.value; syncBugs(); });
+$('lure').addEventListener('click', e => { st.lure = !st.lure; e.currentTarget.setAttribute('aria-pressed', st.lure); });
+$('full').addEventListener('click', () => { const b = $('box'); try { (b.requestFullscreen || b.webkitRequestFullscreen).call(b); } catch (e) {} });
+try { const n = localStorage.getItem('catName'); if (n) $('name').value = n; } catch (e) {}
+$('name').addEventListener('input', e => { try { localStorage.setItem('catName', e.target.value); } catch (er) {} });
+}
+</script>
+</body>
+</html>
