@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hand Theremin</title>
+<meta name="claude:search" content="A camera theremin you play by waving your hands in the air. Roboflow hand tracking runs in the browser; hand height sets pitch, side to side adds vibrato, and moving closer or farther changes loudness and tone. Two players share the screen with two different voices, with a touch fallback.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#21140d;--wood:#33211a;--line:#5a3c2c;--ink:#f4eadb;--dim:#c7b39c;--brass:#f4b740;--sea:#5ad6c3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 14px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:clamp(32px,5vw,48px);color:var(--brass)}
+header p{margin:0;color:var(--dim);font-size:17px}
+</style>
+<header><div class="wrap">
+  <h1>Hand theremin</h1>
+  <p>Play it in the air. Two people, two voices, no touching.</p>
+</div></header>
+
+<style>
+.stage{position:relative;background:#120a06;border:2px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:16/10;max-height:78vh;width:100%;box-shadow:inset 0 0 0 6px var(--wood)}
+@media(max-width:700px){.stage{aspect-ratio:auto;height:68vh}}
+#stage{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#vid{display:none}
+.pill{position:absolute;top:12px;left:12px;background:rgba(18,10,6,.78);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--ink);pointer-events:none}
+.pill b{color:var(--brass);font-weight:600}
+.gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#3b2417 0,#160c07 75%)}
+.gate[hidden]{display:none}
+.gate h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
+.gate p{max-width:46ch;margin:0 auto 22px;color:var(--dim)}
+.go{background:var(--brass);color:#21140d;border:0;border-radius:999px;padding:14px 34px;font-family:"Archivo Black",sans-serif;font-size:20px;min-height:52px;cursor:pointer}
+.go:hover{filter:brightness(1.08)}
+.antenna{display:block;margin:0 auto 18px}
+</style>
+<main class="wrap">
+  <div class="stage" id="stagebox">
+    <canvas id="stage" aria-label="Theremin stage. Move your hands in front of the camera, or drag here to play."></canvas>
+    <video id="vid" playsinline muted></video>
+    <div class="pill" id="status">Press start to play</div>
+    <div class="gate" id="gate">
+      <div>
+        <svg class="antenna" width="150" height="86" viewBox="0 0 150 86" aria-hidden="true">
+          <rect x="20" y="56" width="110" height="26" rx="6" fill="#5a3c2c"/>
+          <rect x="26" y="62" width="98" height="14" rx="3" fill="#33211a"/>
+          <line x1="112" y1="56" x2="112" y2="4" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
+          <path d="M20 66 H8 a8 8 0 0 1 0-16 h10" fill="none" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="50" cy="69" r="4" fill="#f4b740"/><circle cx="66" cy="69" r="4" fill="#5ad6c3"/>
+        </svg>
+        <h2>Wave to make music</h2>
+        <p>Allow the camera and raise a hand. Roboflow tracks your hands right here in the browser, so the video never leaves your device. No camera? Drag on the stage instead.</p>
+        <button class="go" id="start">Start playing</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;padding-block:16px 8px}
+.ctl{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wood)}
+.seg button{border:0;background:transparent;padding:0 16px;min-height:44px;cursor:pointer;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--brass);color:#21140d;font-weight:600}
+select{background:var(--wood);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+input[type=range]{accent-color:var(--brass);width:150px;min-height:44px}
+</style>
+<section class="wrap controls" aria-label="Settings">
+  <div class="ctl">Players
+    <div class="seg" id="mode"><button data-v="duet" aria-pressed="true">Duet</button><button data-v="solo" aria-pressed="false">Solo</button></div>
+  </div>
+  <div class="ctl">Pitch
+    <div class="seg" id="snap"><button data-v="0" aria-pressed="true">Glide</button><button data-v="1" aria-pressed="false">Snap to scale</button></div>
+  </div>
+  <label class="ctl">Hand model
+    <select id="model">
+      <option value="egohands-public/9">Any hand pose (EgoHands)</option>
+      <option value="hand-gesture-ng7xi/4">Open palm (Hand Gestures)</option>
+    </select>
+  </label>
+  <label class="ctl">Sensitivity<input id="conf" type="range" min="0.15" max="0.85" step="0.05" value="0.45"></label>
+  <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;padding:18px 0 8px}
+.card{background:var(--wood);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 4px;font-size:17px;color:var(--ink)}
+.card p{margin:0;color:var(--dim);font-size:15px}
+.big{font-family:"Archivo Black",sans-serif;font-size:22px;display:block;margin-bottom:6px}
+.voices{display:flex;flex-wrap:wrap;gap:12px 28px;padding:10px 0 6px}
+.voice{display:flex;gap:10px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%}
+</style>
+<section class="wrap" aria-labelledby="howh">
+  <h2 id="howh" style="font-size:28px;margin-top:18px">How to play</h2>
+  <div class="how">
+    <div class="card"><span class="big" style="color:var(--brass)">Up and down</span><h3>Pitch</h3><p>Raise your hand for higher notes, lower it for deep ones. The faint lines on the stage mark the notes.</p></div>
+    <div class="card"><span class="big" style="color:var(--brass)">Side to side</span><h3>Vibrato</h3><p>Move toward the outer edge of your half to add a deeper, faster wobble.</p></div>
+    <div class="card"><span class="big" style="color:var(--sea)">Closer</span><h3>Loud and bright</h3><p>Push your hand toward the camera and the note gets louder and sharper.</p></div>
+    <div class="card"><span class="big" style="color:var(--sea)">Farther</span><h3>Ghostly and breathy</h3><p>Pull back and it fades into a soft, airy hiss with a slight warble.</p></div>
+  </div>
+  <div class="voices">
+    <div class="voice"><span class="dot" style="background:var(--brass)"></span><span><b>Left player, Ether.</b> Pure, singing glass, C4 to C6.</span></div>
+    <div class="voice"><span class="dot" style="background:var(--sea)"></span><span><b>Right player, Wire.</b> Buzzy analog reed, an octave lower.</span></div>
+  </div>
+  <p style="color:var(--dim)">In Solo mode one player gets the whole screen and a three-octave range. Snap to scale locks notes to a pentatonic scale, so anything you play sounds musical.</p>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:28px;padding:18px 0 30px;color:var(--dim);font-size:14px}
+footer a{color:var(--brass)}
+</style>
+<footer><div class="wrap">Hand tracking by <a href="https://roboflow.com">Roboflow</a> (inferencejs, running the model on your device). Sound by the Web Audio API. Use headphones if both players are near a laptop mic.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/inferencejs@1.3.0/dist/inference.js"></script>
+<script>
+{
+const KEY = 'rf_3bc6TddUqWP6dwLkBVFRXpsT0Xl1'; // Roboflow publishable key (browser-safe)
+const $ = id => document.getElementById(id);
+const cv = $('stage'), g = cv.getContext('2d'), vid = $('vid');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const PENTA = [0, 2, 4, 7, 9];
+const VOICES = [
+  {name:'Ether', color:'#f4b740', wave:'sine', lo:261.63, oct:2, lvl:0.55},
+  {name:'Wire',  color:'#5ad6c3', wave:'sawtooth', lo:130.81, oct:2, lvl:0.3}
+];
+const st = {mode:'duet', snap:false, conf:0.45, vol:0.8, cam:false, fps:0};
+const q = new URLSearchParams(location.search);
+if (q.get('model')) { const o = document.createElement('option'); o.value = q.get('model'); o.textContent = 'Custom: ' + q.get('model'); $('model').prepend(o); $('model').value = q.get('model'); }
+
+let ac, master, analyser, voices = [], engine, wid, camHands = [], lastInf = 0, W = 0, H = 0, dpr = 1;
+const pointers = new Map();
+
+function status(html){ $('status').innerHTML = html; }
+
+// ---------- sizing ----------
+const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
+ro.observe(cv);
+
+// ---------- audio ----------
+function buildAudio(){
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = st.vol;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
+  const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+  dl.delayTime.value = 0.28; fb.gain.value = 0.32; wet.gain.value = 0.22;
+  master.connect(comp); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(comp);
+  analyser = ac.createAnalyser(); analyser.fftSize = 2048;
+  comp.connect(analyser); analyser.connect(ac.destination);
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  voices = VOICES.map(v => makeVoice(v, nb));
+}
+function makeVoice(v, nb){
+  const o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain();
+  const lfo = ac.createOscillator(), lfoG = ac.createGain();
+  const f = ac.createBiquadFilter(), amp = ac.createGain();
+  const nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+  o1.type = v.wave; o2.type = v.wave === 'sine' ? 'triangle' : 'square';
+  g2.gain.value = v.wave === 'sine' ? 0.22 : 0.16;
+  o1.frequency.value = v.lo; o2.frequency.value = v.wave === 'sine' ? v.lo * 2 : v.lo;
+  lfo.frequency.value = 5; lfoG.gain.value = 0;
+  lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
+  f.type = 'lowpass'; f.frequency.value = 2000; f.Q.value = v.wave === 'sine' ? 0.7 : 5;
+  o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(amp);
+  nz.buffer = nb; nz.loop = true; nf.type = 'bandpass'; nf.Q.value = 6;
+  nz.connect(nf); nf.connect(ng); ng.gain.value = 0; ng.connect(amp);
+  amp.gain.value = 0; amp.connect(master);
+  [o1, o2, lfo, nz].forEach(n => n.start());
+  return {...v, o1, o2, lfo, lfoG, f, amp, ng, nf, on:false, x:0, y:0, p:0, freq:v.lo, trail:[]};
+}
+function snapSemis(s, oct){
+  let best = 0, bd = 1e9;
+  for (let o = 0; o <= oct; o++) for (const d of PENTA) { const c = o * 12 + d; if (c > oct * 12) continue; const dd = Math.abs(c - s); if (dd < bd) { bd = dd; best = c; } }
+  return best;
+}
+function range(i){ return st.mode === 'solo' ? {lo:130.81, oct:3} : {lo:VOICES[i].lo, oct:VOICES[i].oct}; }
+function play(v, i, h){
+  const t = ac.currentTime, R = range(i);
+  let semis = (1 - clamp(h.ny, 0, 1)) * R.oct * 12;
+  if (st.snap) semis = snapSemis(semis, R.oct);
+  const fr = R.lo * 2 ** (semis / 12), p = h.p, glide = st.snap ? 0.012 : 0.06;
+  v.o1.frequency.setTargetAtTime(fr, t, glide);
+  v.o2.frequency.setTargetAtTime(v.wave === 'sine' ? fr * 2 : fr, t, glide);
+  v.o2.detune.setTargetAtTime(6 + (1 - p) * 28, t, 0.1);
+  v.amp.gain.setTargetAtTime((0.1 + 0.9 * p) * v.lvl, t, 0.05);
+  v.f.frequency.setTargetAtTime(350 + p * p * 7500, t, 0.05);
+  v.ng.gain.setTargetAtTime((1 - p) ** 2 * 0.6, t, 0.08);
+  v.nf.frequency.setTargetAtTime(fr * 2, t, 0.05);
+  v.lfo.frequency.setTargetAtTime(2.5 + h.zx * 5.5, t, 0.1);
+  v.lfoG.gain.setTargetAtTime(fr * 0.035 * h.zx, t, 0.1);
+  v.freq = fr; v.p += (p - v.p) * 0.3; v.on = true;
+  v.x = v.x ? v.x + (h.x - v.x) * 0.45 : h.x; v.y = v.y ? v.y + (h.y - v.y) * 0.45 : h.y;
+}
+function hush(v){
+  if (!v.on) return;
+  const t = ac.currentTime;
+  v.amp.gain.setTargetAtTime(0, t, 0.12); v.ng.gain.setTargetAtTime(0, t, 0.12);
+  v.on = false; v.trail = [];
+}
+
+// ---------- Roboflow hand tracking ----------
+function fit(){
+  const vw = vid.videoWidth || 16, vh = vid.videoHeight || 10, s = Math.max(W / vw, H / vh);
+  return {s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh};
+}
+function toHand(pr){
+  const F = fit(), b = pr.bbox;
+  const x = W - (F.ox + b.x * F.s), y = F.oy + b.y * F.s;           // mirrored, like a selfie
+  const size = Math.max(b.width, b.height) / F.vh;                  // bigger box = closer hand
+  return {x, y, w:b.width * F.s, h:b.height * F.s, p:clamp((size - 0.1) / 0.36, 0, 1), conf:pr.confidence, cls:pr.class};
+}
+async function loadModel(){
+  const id = $('model').value, parts = id.split('/'), last = parts[parts.length - 1];
+  status('Loading Roboflow hand model <b>' + id + '</b>…');
+  engine = engine || new inferencejs.InferenceEngine();
+  if (wid) { try { await engine.stopWorker(wid); } catch(e){} wid = null; }
+  const opts = [{scoreThreshold:0.15, maxNumBoxes:6, iouThreshold:0.45}];
+  try {
+    wid = /^\d+$/.test(last)
+      ? await engine.startWorker(parts.slice(0, -1).join('/'), +last, KEY, opts)   // project/version
+      : await engine.startWorkerByModelId(id, KEY, opts);                         // workspace/model-slug
+    status('<b>Tracking hands</b> with Roboflow');
+  } catch (e) {
+    console.error(e);
+    status('Hand model failed to load. Drag on the stage to play.');
+  }
+}
+let busy = false, frames = 0, fpsT = performance.now();
+async function inferLoop(){
+  if (wid && !busy && vid.readyState >= 2) {
+    busy = true;
+    try {
+      const img = new inferencejs.CVImage(vid);
+      const preds = await engine.infer(wid, img);
+      img.dispose && img.dispose();
+      camHands = (preds || []).filter(p => p.bbox && p.confidence >= st.conf).map(toHand);
+      lastInf = performance.now(); frames++;
+    } catch (e) { console.warn(e); }
+    busy = false;
+  }
+  const now = performance.now();
+  if (now - fpsT > 1000) { st.fps = frames; frames = 0; fpsT = now; if (wid) status('<b>Tracking hands</b> with Roboflow · ' + st.fps + ' fps'); }
+  requestAnimationFrame(inferLoop);
+}
+
+// ---------- touch / mouse fallback ----------
+function ptr(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) * dpr, y:(e.clientY - r.top) * dpr, p:e.pressure && e.pressure !== 0.5 ? clamp(e.pressure, 0.3, 1) : 0.7, w:0, h:0, touch:true}; }
+cv.addEventListener('pointerdown', e => { if (!ac) return; cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, ptr(e)); });
+cv.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) pointers.set(e.pointerId, ptr(e)); });
+['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, e => pointers.delete(e.pointerId)));
+
+// ---------- assign hands to voices ----------
+function allHands(){
+  const cam = performance.now() - lastInf < 400 ? camHands : [];
+  return cam.concat([...pointers.values()]);
+}
+function assign(hs){
+  const out = [null, null];
+  for (const h of hs) {
+    if (st.mode === 'solo') { if (!out[0] || h.p > out[0].p) out[0] = {...h, zx:Math.abs(h.x / W - 0.5) * 2, ny:h.y / H}; continue; }
+    const z = h.x < W / 2 ? 0 : 1, zx = z === 0 ? 1 - h.x / (W / 2) : (h.x - W / 2) / (W / 2);
+    if (!out[z] || h.p > out[z].p) out[z] = {...h, zx:clamp(zx, 0, 1), ny:h.y / H};
+  }
+  return out;
+}
+
+// ---------- drawing ----------
+function noteName(f){ const m = Math.round(12 * Math.log2(f / 440) + 69); return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+function rails(x0, x1, i, col){
+  const R = range(i);
+  g.font = (11 * dpr) + 'px Archivo, sans-serif'; g.textBaseline = 'middle';
+  for (let o = 0; o <= R.oct; o++) for (const d of PENTA) {
+    const s = o * 12 + d; if (s > R.oct * 12) continue;
+    const y = H * (1 - s / (R.oct * 12)), root = d === 0;
+    g.strokeStyle = root ? col + '55' : 'rgba(244,234,219,0.09)'; g.lineWidth = root ? 1.5 * dpr : dpr;
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    if (root || st.snap) { g.fillStyle = root ? col : 'rgba(244,234,219,0.45)'; g.fillText(noteName(R.lo * 2 ** (s / 12)), x0 + 8 * dpr, clamp(y, 10 * dpr, H - 10 * dpr)); }
+  }
+}
+function draw(){
+  g.clearRect(0, 0, W, H);
+  if (st.cam && vid.readyState >= 2) {
+    const F = fit();
+    g.save(); g.translate(W, 0); g.scale(-1, 1); g.globalAlpha = 0.6;
+    g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore();
+    g.fillStyle = 'rgba(18,10,6,0.45)'; g.fillRect(0, 0, W, H);
+  } else {
+    const gr = g.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, W * 0.7);
+    gr.addColorStop(0, '#2f1d13'); gr.addColorStop(1, '#120a06'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  if (st.mode === 'duet') {
+    rails(0, W / 2, 0, VOICES[0].color); rails(W / 2, W, 1, VOICES[1].color);
+    g.strokeStyle = 'rgba(244,234,219,0.25)'; g.setLineDash([6 * dpr, 8 * dpr]); g.lineWidth = dpr;
+    g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); g.setLineDash([]);
+  } else rails(0, W, 0, VOICES[0].color);
+
+  const hs = allHands();
+  // raw Roboflow detections
+  for (const h of hs) if (!h.touch) {
+    g.strokeStyle = 'rgba(244,234,219,0.5)'; g.lineWidth = 1.5 * dpr;
+    g.strokeRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+    g.fillStyle = 'rgba(244,234,219,0.7)'; g.font = (11 * dpr) + 'px Archivo, sans-serif'; g.textBaseline = 'bottom';
+    g.fillText('hand ' + Math.round(h.conf * 100) + '%', h.x - h.w / 2, h.y - h.h / 2 - 3 * dpr);
+  }
+  if (ac) {
+    const a = assign(hs);
+    voices.forEach((v, i) => { if (a[i] && !(st.mode === 'solo' && i === 1)) play(v, i, a[i]); else hush(v); });
+  }
+  for (const v of voices) {
+    if (!v.on) continue;
+    v.trail.push([v.x, v.y]); if (v.trail.length > 24) v.trail.shift();
+    g.strokeStyle = v.color + '66'; g.lineWidth = 3 * dpr; g.beginPath();
+    v.trail.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    const r = (18 + 54 * v.p) * dpr, gl = g.createRadialGradient(v.x, v.y, 0, v.x, v.y, r * 2.2);
+    gl.addColorStop(0, v.color); gl.addColorStop(0.35, v.color + '88'); gl.addColorStop(1, v.color + '00');
+    g.fillStyle = gl; g.beginPath(); g.arc(v.x, v.y, r * 2.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#21140d'; g.font = 'bold ' + (14 * dpr) + 'px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(noteName(v.freq), v.x, v.y);
+    g.fillStyle = v.color; g.font = (12 * dpr) + 'px Archivo, sans-serif';
+    g.fillText(v.name + ' · ' + Math.round(v.freq) + ' Hz', v.x, v.y + r + 14 * dpr); g.textAlign = 'start';
+  }
+  if (analyser) {
+    const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
+    const base = H * 0.9, amp = H * 0.07;
+    g.strokeStyle = 'rgba(244,234,219,0.55)'; g.lineWidth = 2 * dpr; g.beginPath();
+    for (let k = 0; k < buf.length; k += 4) { const x = k / buf.length * W, y = base + (buf[k] - 128) / 128 * amp; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---------- start ----------
+async function start(){
+  $('gate').hidden = true;
+  buildAudio(); if (ac.state === 'suspended') await ac.resume();
+  requestAnimationFrame(draw);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('No camera here. <b>Drag on the stage</b> to play.'); return; }
+  status('Asking for the camera…');
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
+    vid.srcObject = s; await vid.play(); st.cam = true;
+  } catch (e) { status('Camera blocked. <b>Drag on the stage</b> to play, or allow the camera and reload.'); return; }
+  await loadModel();
+  requestAnimationFrame(inferLoop);
+}
+$('start').addEventListener('click', start);
+
+// ---------- controls ----------
+function seg(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $(id).children) x.setAttribute('aria-pressed', x === b); fn(b.dataset.v); }); }
+seg('mode', v => { st.mode = v; });
+seg('snap', v => { st.snap = v === '1'; });
+$('conf').addEventListener('input', e => { st.conf = +e.target.value; });
+$('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
+$('model').addEventListener('change', () => { if (st.cam) loadModel(); });
+}
+</script>
+</body>
+</html>
