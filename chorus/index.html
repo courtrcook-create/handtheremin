@@ -100,7 +100,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
       <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
     <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
-    <div><h3>Dance with it</h3><p>Every sharp move rings out a voice in the color that moved, higher when your arms are up, placed left or right where you moved. Dance faster and the harmony shifts faster.</p></div>
+    <div><h3>Dance with it</h3><p>A lead voice sings your body, rising as you move higher and opening from "oo" to "ah" left to right. Every strong move pushes the choir to a new chord and the faster you go, the harder it pulses. Go still and it settles home.</p></div>
   </div>
 </section>
 
@@ -125,7 +125,7 @@ const VOW = {oo:[320, 800, 2400], oh:[500, 900, 2450], ah:[760, 1220, 2700]};
 
 let W = 0, H = 0, dpr = 1, source = null, ac, bus, wet, dry, analyser, parts = [], drone, still = null;
 const st = {vol:0.75, space:0.6, hold:0.6, L:0.5, S:0.3, M:0, hist:new Array(12).fill(0), cols:new Array(12).fill(0).map(() => [0, 0, 0]),
-            chord:null, pending:null, pendingT:0, top:[], label:'', sub:'', Mslow:0, mx:0.5, my:0.5, mhue:0, bloom:0, lastAcc:0, rings:[]};
+            chord:null, pending:null, pendingT:0, top:[], label:'', sub:'', Mslow:0, mx:0.5, my:0.5, mhue:0, bloom:0, lastAcc:0, rings:[], keyc:null, degree:0, lastProg:0};
 let prevLuma = null;
 
 const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
@@ -160,7 +160,9 @@ function buildAudio(){
   const verb = ac.createConvolver(); verb.buffer = impulse(6.5);
   const pre = ac.createBiquadFilter(); pre.type = 'lowpass'; pre.frequency.value = 4200;
   wet = ac.createGain(); dry = ac.createGain(); setSpace();
-  bus.connect(dry); bus.connect(pre); pre.connect(verb); verb.connect(wet);
+  const trem = ac.createGain(), tl = ac.createOscillator(), tg = ac.createGain();
+  tl.frequency.value = 2; tg.gain.value = 0; tl.connect(tg); tg.connect(trem.gain); tl.start(); st.tl = tl; st.tg = tg;
+  bus.connect(trem); trem.connect(dry); trem.connect(pre); pre.connect(verb); verb.connect(wet);
   dry.connect(master); wet.connect(master); master.connect(comp);
   analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination);
   parts = [
@@ -168,8 +170,11 @@ function buildAudio(){
     makePart('Tenor', 48, 64, 0.85, false),
     makePart('Alto', 55, 72, 0.75, true),
     makePart('Soprano', 62, 79, 0.65, true),
-    makePart('Descant', 69, 86, 0, true)
+    makePart('Descant', 69, 86, 0, true),
+    makePart('Lead', 60, 90, 0, true)
   ];
+  const ld = parts[5]; ld.out.disconnect();
+  if (ac.createStereoPanner) { ld.pan = ac.createStereoPanner(); ld.out.connect(ld.pan); ld.pan.connect(bus); } else ld.out.connect(bus);
   // the low hum: two sines a breath apart, so it beats and trembles
   const dg = ac.createGain(); dg.gain.value = 0; dg.connect(dry); dg.connect(pre);
   const d1 = ac.createOscillator(), d2 = ac.createOscillator(), d3 = ac.createOscillator(), g3 = ac.createGain();
@@ -197,16 +202,40 @@ function pickChord(){
   st.top = [a[1], second].filter(x => x !== null);
   return {root:rootOf(a[1]), bin:a[1], q, second, key:rootOf(a[1]) + q.name + second};
 }
+const DEG = {M:[[0,'M'],[9,'m'],[5,'M'],[7,'M'],[2,'m'],[4,'m']], m:[[0,'m'],[8,'M'],[3,'M'],[10,'M'],[5,'m'],[7,'m']]};
+function chordFor(k, d){
+  const [off, type] = DEG[k.q.minor ? 'm' : 'M'][d], root = (k.root + off) % 12;
+  let q = k.q;
+  if (d && k.q.name !== 'open fifths') q = type === 'm' ? {name:'minor', tones:[0, 7, 15, 10], minor:true} : {name:'major, add nine', tones:[0, 7, 16, 14], minor:false};
+  return {...k, root, q, deg:d};
+}
+function setKey(k){ st.keyc = k; st.degree = 0; applyChord(chordFor(k, 0)); }
+function lead(){
+  // the lead line follows your body: higher when you move high, timbre shifts left to right
+  const p = parts[5], t = ac.currentTime, k = st.keyc; if (!p || !k) return;
+  const scale = (k.q.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(x => (k.root + x) % 12);
+  const target = 90 - st.my * 30;
+  let m = Math.round(target), best = 99;
+  for (let c = Math.floor(target) - 3; c <= Math.ceil(target) + 3; c++) if (scale.includes(((c % 12) + 12) % 12) && Math.abs(c - target) < best) { best = Math.abs(c - target); m = c; }
+  p.midi = m; p.oscs.forEach(o => o.frequency.setTargetAtTime(mtof(m), t, 0.035));
+  const sx = source === vid ? 1 - st.mx : st.mx, lerp = (a, b, x) => a + (b - a) * x;
+  const F = VOW.oo.map((f, i) => lerp(f, VOW.ah[i], sx) * 1.2);
+  p.fs.forEach((f, i) => { f.frequency.setTargetAtTime(F[i], t, 0.05); f.Q.value = F[i] / [90, 110, 150][i]; });
+  p.lg.gain.setTargetAtTime(10 + st.M * 50, t, 0.1);
+  if (p.pan) p.pan.pan.setTargetAtTime(clamp(sx * 2 - 1, -0.9, 0.9), t, 0.05);
+  p.out.gain.setTargetAtTime(clamp((st.M - 0.03) * 6, 0, 1) * 1.4, t, 0.06);
+}
 function nearest(pc, lo, hi, from){
   let best = null;
   for (let m = lo; m <= hi; m++) if (((m % 12) + 12) % 12 === pc && (best === null || Math.abs(m - from) < Math.abs(best - from))) best = m;
   return best ?? lo;
 }
 function applyChord(c){
-  const t = ac.currentTime, glide = 0.45 * (1 - 0.6 * st.M);
+  const t = ac.currentTime, glide = 0.03 + 0.4 * (1 - clamp(st.M * 3, 0, 1));
   const upper = c.q.tones.slice(1).map(x => (c.root + x) % 12);
   const brightShift = st.L > 0.6 ? 4 : st.L < 0.2 ? -5 : 0;
   parts.forEach((p, k) => {
+    if (k === 5) return;
     let m;
     if (k === 0) m = nearest(c.root, p.lo, p.hi, p.midi ?? 41);
     else if (k === 4) {
@@ -222,22 +251,26 @@ function applyChord(c){
   drone.d3.frequency.setTargetAtTime(mtof(dm + 7), t, 0.8);
   st.chord = c;
   st.label = PC[c.root] + (c.q.minor ? ' minor' : c.q.name === 'open fifths' ? ' open' : ' major');
+  if (c.deg) st.label += ' · ' + ['I','vi','IV','V','ii','iii'][c.deg];
   st.sub = c.q.name + (c.second !== null ? ' · descant in ' + PC[rootOf(c.second)] : '');
 }
 function voice(){
   // continuous: vowel, brightness, swell and tremble follow the light and motion every frame
   st.bloom *= 0.9;
-  const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7 + 0.3 * st.bloom, 0, 1);
+  const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7 + 0.3 * st.bloom + 0.45 * st.M, 0, 1);
+  st.tl.frequency.setTargetAtTime(1.5 + st.M * 9, t, 0.15); st.tg.gain.setTargetAtTime(Math.min(0.5, st.M * 1.8), t, 0.1);
+  const shift = 0.85 + 0.35 * (source === vid ? 1 - st.mx : st.mx);
   const lerp = (a, b, x) => a + (b - a) * x;
   const F = v < 0.5 ? VOW.oo.map((f, i) => lerp(f, VOW.oh[i], v * 2)) : VOW.oh.map((f, i) => lerp(f, VOW.ah[i], (v - 0.5) * 2));
   const breath = 0.85 + 0.15 * Math.sin(t * 0.5);
-  const swell = (0.55 + 0.35 * clamp(st.S * 2, 0, 1) + 0.6 * st.M) * breath * (1 + 0.6 * st.bloom);
+  const swell = (0.38 + 0.25 * clamp(st.S * 2, 0, 1) + 1.3 * st.M) * breath * (1 + 0.8 * st.bloom);
   parts.forEach((p, k) => {
-    const sc = p.female ? 1.18 : 1;
-    p.fs.forEach((f, i) => { f.frequency.setTargetAtTime(F[i] * sc, t, 0.3); f.Q.value = F[i] * sc / [90, 110, 150][i]; });
-    p.lg.gain.setTargetAtTime(6 + st.M * 40, t, 0.3);
+    if (k === 5) return;
+    const sc = (p.female ? 1.18 : 1) * shift;
+    p.fs.forEach((f, i) => { f.frequency.setTargetAtTime(F[i] * sc, t, 0.08); f.Q.value = F[i] * sc / [90, 110, 150][i]; });
+    p.lg.gain.setTargetAtTime(6 + st.M * 45, t, 0.1);
     if (k === 4) { if (st.chord && st.chord.second !== null) p.out.gain.setTargetAtTime(0.55 * swell, t, 0.6); }
-    else p.out.gain.setTargetAtTime(p.lvl * swell * (k === 3 ? 0.4 + v * 0.6 : 1), t, 0.5);
+    else p.out.gain.setTargetAtTime(p.lvl * swell * (k === 3 ? 0.4 + v * 0.6 : 1), t, 0.12);
   });
   drone.dg.gain.setTargetAtTime((0.35 + 0.4 * (1 - v)) * (0.8 + st.M * 0.6), t, 0.8);
 }
@@ -302,11 +335,16 @@ function analyse(){
   if (!ac) return;
   const c = pickChord(), now = performance.now();
   if (st.chord && Mraw > 0.05 && Mraw - st.Mslow > 0.07 && now - st.lastAcc > 150) accent(clamp((Mraw - st.Mslow) * 5, 0.2, 1));
-  if (!st.chord) applyChord(c);
-  else if (c.key !== st.chord.key) {
+  if (!st.keyc) setKey(c);
+  else if (c.key !== st.keyc.key) {
     if (!st.pending || st.pending.key !== c.key) { st.pending = c; st.pendingT = now; }
-    else if (now - st.pendingT > st.hold * 1000 * (1 - 0.75 * st.M)) { applyChord(c); st.pending = null; }
+    else if (now - st.pendingT > st.hold * 1000 * (1 - 0.75 * st.M)) { setKey(c); st.pending = null; }
   } else st.pending = null;
+  // every strong move pushes the choir to the next chord in the key
+  if (st.M > 0.1 && Mraw - st.Mslow > 0.09 && now - st.lastProg > 200 + st.hold * 350) {
+    st.degree = (st.degree + 1 + (Math.random() < 0.35 ? 1 : 0)) % 6; applyChord(chordFor(st.keyc, st.degree)); st.lastProg = now;
+  } else if (st.degree && st.M < 0.03 && now - st.lastProg > 2500) { st.degree = 0; applyChord(chordFor(st.keyc, 0)); st.lastProg = now; }
+  lead();
   voice();
 }
 
@@ -363,7 +401,7 @@ function draw(){
   });
   if (parts.length) {
     g.fillStyle = 'rgba(241,237,230,0.6)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`;
-    const names = parts.filter((p, k) => p.midi !== null && (k < 4 || (st.chord && st.chord.second !== null)))
+    const names = parts.filter((p, k) => p.midi !== null && (k < 4 || (k === 4 && st.chord && st.chord.second !== null) || (k === 5 && st.M > 0.05)))
       .map(p => p.name + ' ' + PC[p.midi % 12] + (Math.floor(p.midi / 12) - 1)).join('   ');
     g.fillText(names, W - 18 * dpr, 30 * dpr);
   }
