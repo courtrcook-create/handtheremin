@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chorus of Light</title>
+<meta name="claude:search" content="A camera choir that sings the colors and light it sees. The strongest color chooses the key, brightness chooses major or minor and the vowel, a second color adds a descant, and movement adds swell and vibrato, all in a cathedral reverb over a low drone. A glowing rose window shows which colors are singing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151418;--panel:#1d1c21;--rule:#2f2d34;--ink:#f1ede6;--dim:#a9a39b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+h1{font-size:clamp(42px,6vw,60px);font-style:italic}
+header p{margin:0;color:var(--dim);max-width:46ch}
+header a{color:var(--ink)}
+</style>
+<header><div class="wrap">
+  <h1>Chorus of light</h1>
+  <p>A choir that sings what the camera sees. Your colors choose the harmony, the light chooses the mood.</p>
+</div></header>
+
+<style>
+.stage{position:relative;background:#0e0d10;border-radius:20px;overflow:hidden;aspect-ratio:16/9;max-height:76vh;width:100%;box-shadow:0 0 0 1px var(--rule),0 30px 80px -30px #000c}
+@media(max-width:700px){.stage{aspect-ratio:auto;height:70vh}}
+#stage{display:block;width:100%;height:100%}
+#vid{display:none}
+.pill{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);background:#0e0d10cc;backdrop-filter:blur(8px);border:1px solid var(--rule);border-radius:999px;padding:7px 16px;font-size:14px;pointer-events:none}
+.gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(110% 90% at 50% 35%,#24222a 0,#0e0d10 70%)}
+.gate[hidden]{display:none}
+.gate h2{font-size:clamp(42px,6vw,66px);font-style:italic;margin:10px 0 12px}
+.gate p{max-width:46ch;margin:0 auto 26px;color:var(--dim)}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:0 34px;min-height:52px;font-weight:600;font-size:17px;cursor:pointer}
+.alt{display:inline-block;margin-top:14px;color:var(--dim);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.alt input{display:none}
+</style>
+<main class="wrap">
+  <div class="stage" id="box">
+    <canvas id="stage" aria-label="Rose window showing which colors in the camera view are singing"></canvas>
+    <video id="vid" playsinline muted></video>
+    <div class="pill" id="status">Press begin to hear the light</div>
+    <div class="gate" id="gate">
+      <div>
+        <svg width="120" height="120" viewBox="-60 -60 120 120" aria-hidden="true">
+          <g stroke="#151418" stroke-width="2">
+            <path d="M0 0L0 -56A56 56 0 0 1 28 -48.5Z" fill="#e0574a"/><path d="M0 0L28 -48.5A56 56 0 0 1 48.5 -28Z" fill="#e8913f"/>
+            <path d="M0 0L48.5 -28A56 56 0 0 1 56 0Z" fill="#e9c94d"/><path d="M0 0L56 0A56 56 0 0 1 48.5 28Z" fill="#9fc54e"/>
+            <path d="M0 0L48.5 28A56 56 0 0 1 28 48.5Z" fill="#4fae6a"/><path d="M0 0L28 48.5A56 56 0 0 1 0 56Z" fill="#46b3a4"/>
+            <path d="M0 0L0 56A56 56 0 0 1 -28 48.5Z" fill="#4aa3c9"/><path d="M0 0L-28 48.5A56 56 0 0 1 -48.5 28Z" fill="#4c78cf"/>
+            <path d="M0 0L-48.5 28A56 56 0 0 1 -56 0Z" fill="#5a58c4"/><path d="M0 0L-56 0A56 56 0 0 1 -48.5 -28Z" fill="#8a52bd"/>
+            <path d="M0 0L-48.5 -28A56 56 0 0 1 -28 -48.5Z" fill="#bf4fa4"/><path d="M0 0L-28 -48.5A56 56 0 0 1 0 -56Z" fill="#d9507a"/>
+          </g><circle r="20" fill="#151418"/>
+        </svg>
+        <h2>Let the light sing</h2>
+        <p>Allow the camera and step into the frame. Wear color, move toward a window, dim the lights. The video stays on your device.</p>
+        <button class="go" id="start">Begin</button><br>
+        <label class="alt">or sing a photo instead<input type="file" id="photo" accept="image/*"></label>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:end;padding-block:18px 6px}
+.ctl{display:grid;gap:6px;font-size:13px;color:var(--dim)}
+input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
+.photo{border:1px solid var(--rule);background:var(--panel);border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;cursor:pointer;font-size:15px}
+.photo input{display:none}
+</style>
+<section class="wrap controls" aria-label="Settings">
+  <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.75"></label>
+  <label class="ctl">Cathedral<input id="space" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+  <label class="ctl">Patience<input id="hold" type="range" min="0.3" max="4" step="0.1" value="1.4"></label>
+  <label class="photo">Sing a photo<input type="file" id="photo2" accept="image/*"></label>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden;margin-top:22px}
+.how div{background:var(--bg);padding:20px 22px}
+.how h3{font-size:30px;font-style:italic;margin-bottom:4px}
+.how p{margin:0;color:var(--dim);font-size:15px}
+.wheel{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:12px}
+.wheel span{flex:1}
+</style>
+<section class="wrap" aria-label="How it listens">
+  <div class="how">
+    <div><h3>Color is the key</h3><p>The strongest color picks the chord. Neighboring colors are neighboring keys, so a red fading to orange modulates gracefully.</p>
+      <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
+    <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
+    <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
+    <div><h3>Motion breathes</h3><p>Stillness is calm. Movement makes the choir swell and tremble. Plain grey or white sings pure open fifths, like plainchant.</p></div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--rule);margin-top:34px;padding:20px 0 34px;color:var(--dim);font-size:14px}
+footer a{color:var(--ink)}
+</style>
+<footer><div class="wrap">Made alongside <a href="../">Theremin by hand</a>. Sound by the Web Audio API, analysis on your device. Best on headphones or good speakers, since the drone sits low.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('stage'), g = cv.getContext('2d'), vid = $('vid');
+const tiny = document.createElement('canvas'); tiny.width = 64; tiny.height = 36;
+const tg = tiny.getContext('2d', {willReadFrequently:true});
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mtof = m => 440 * 2 ** ((m - 69) / 12);
+const PC = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const HUES = ['#e0574a','#e8913f','#e9c94d','#9fc54e','#4fae6a','#46b3a4','#4aa3c9','#4c78cf','#5a58c4','#8a52bd','#bf4fa4','#d9507a'];
+const rootOf = bin => (2 + 7 * bin) % 12;            // red = D, then around the circle of fifths
+const VOW = {oo:[320, 800, 2400], oh:[500, 900, 2450], ah:[760, 1220, 2700]};
+
+let W = 0, H = 0, dpr = 1, source = null, ac, bus, wet, dry, analyser, parts = [], drone, still = null;
+const st = {vol:0.75, space:0.6, hold:1.4, L:0.5, S:0.3, M:0, hist:new Array(12).fill(0), cols:new Array(12).fill(0).map(() => [0, 0, 0]),
+            chord:null, pending:null, pendingT:0, top:[], label:'', sub:''};
+let prevLuma = null;
+
+const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
+ro.observe(cv);
+function status(t){ $('status').textContent = t; }
+
+// ---------- the choir ----------
+function impulse(sec){
+  const n = ac.sampleRate * sec, b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+  return b;
+}
+function makePart(name, lo, hi, lvl, female){
+  const sum = ac.createGain(), out = ac.createGain(); out.gain.value = 0;
+  const oscs = [-11, -3, 4, 12].map(dt => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = dt; o.connect(sum); o.start(); return o; });
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 4.4 + Math.random() * 0.9; lg.gain.value = 8;
+  lfo.connect(lg); oscs.forEach(o => lg.connect(o.detune)); lfo.start();
+  const fs = [1, 0.45, 0.2].map((gn, i) => {
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 7;
+    const fg = ac.createGain(); fg.gain.value = gn * 3.2; sum.connect(f); f.connect(fg); fg.connect(out); return f;
+  });
+  const body = ac.createBiquadFilter(), bg = ac.createGain(); body.type = 'lowpass'; body.frequency.value = 500; bg.gain.value = 0.35;
+  sum.connect(body); body.connect(bg); bg.connect(out);
+  out.connect(bus);
+  return {name, lo, hi, lvl, female, oscs, lg, fs, out, midi:null};
+}
+function buildAudio(){
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  const master = ac.createGain(); master.gain.value = st.vol; st.master = master;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4;
+  bus = ac.createGain(); bus.gain.value = 0.16;
+  const verb = ac.createConvolver(); verb.buffer = impulse(6.5);
+  const pre = ac.createBiquadFilter(); pre.type = 'lowpass'; pre.frequency.value = 4200;
+  wet = ac.createGain(); dry = ac.createGain(); setSpace();
+  bus.connect(dry); bus.connect(pre); pre.connect(verb); verb.connect(wet);
+  dry.connect(master); wet.connect(master); master.connect(comp);
+  analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination);
+  parts = [
+    makePart('Bass', 36, 48, 1.1, false),
+    makePart('Tenor', 48, 64, 0.85, false),
+    makePart('Alto', 55, 72, 0.75, true),
+    makePart('Soprano', 62, 79, 0.65, true),
+    makePart('Descant', 69, 86, 0, true)
+  ];
+  // the low hum: two sines a breath apart, so it beats and trembles
+  const dg = ac.createGain(); dg.gain.value = 0; dg.connect(dry); dg.connect(pre);
+  const d1 = ac.createOscillator(), d2 = ac.createOscillator(), d3 = ac.createOscillator(), g3 = ac.createGain();
+  d1.type = d2.type = d3.type = 'sine'; g3.gain.value = 0.5;
+  d1.connect(dg); d2.connect(dg); d3.connect(g3); g3.connect(dg); [d1, d2, d3].forEach(o => o.start());
+  drone = {dg, d1, d2, d3};
+}
+function setSpace(){ if (!wet) return; wet.gain.value = 0.25 + st.space * 1.4; dry.gain.value = 1 - st.space * 0.55; }
+
+// ---------- harmony from color and light ----------
+function quality(L, S){
+  if (S < 0.12) return {name:'open fifths', tones:[0, 7, 12, 19], minor:false};
+  if (L < 0.14) return {name:'minor, low hum', tones:[0, 7, 15, 14], minor:true};
+  if (L < 0.32) return {name:'minor', tones:[0, 7, 15, 10], minor:true};
+  if (L < 0.55) return {name:'major, add nine', tones:[0, 7, 16, 14], minor:false};
+  if (L < 0.75) return {name:'major seventh', tones:[0, 7, 16, 11], minor:false};
+  return {name:'lydian, full sun', tones:[0, 7, 16, 18, 11], minor:false};
+}
+function pickChord(){
+  const h = st.hist, sm = h.map((v, i) => v * 0.6 + (h[(i + 11) % 12] + h[(i + 1) % 12]) * 0.2);
+  const order = sm.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]);
+  const a = order[0], b = order.find(([v, i]) => Math.min(Math.abs(i - a[1]), 12 - Math.abs(i - a[1])) >= 2);
+  const second = b && b[0] > a[0] * 0.38 && st.S > 0.12 ? b[1] : null;
+  const q = quality(st.L, st.S);
+  st.top = [a[1], second].filter(x => x !== null);
+  return {root:rootOf(a[1]), bin:a[1], q, second, key:rootOf(a[1]) + q.name + second};
+}
+function nearest(pc, lo, hi, from){
+  let best = null;
+  for (let m = lo; m <= hi; m++) if (((m % 12) + 12) % 12 === pc && (best === null || Math.abs(m - from) < Math.abs(best - from))) best = m;
+  return best ?? lo;
+}
+function applyChord(c){
+  const t = ac.currentTime, glide = 0.45;
+  const upper = c.q.tones.slice(1).map(x => (c.root + x) % 12);
+  const brightShift = st.L > 0.6 ? 4 : st.L < 0.2 ? -5 : 0;
+  parts.forEach((p, k) => {
+    let m;
+    if (k === 0) m = nearest(c.root, p.lo, p.hi, p.midi ?? 41);
+    else if (k === 4) {
+      if (c.second === null) { p.out.gain.setTargetAtTime(0, t, 0.8); return; }
+      const r2 = rootOf(c.second), third = (r2 + (c.q.minor ? 3 : 4)) % 12;
+      m = nearest(st.L > 0.4 ? third : r2, p.lo, p.hi, p.midi ?? 76);
+    } else m = nearest(upper[(k - 1) % upper.length], p.lo + brightShift, p.hi + brightShift, p.midi ?? (p.lo + p.hi) / 2);
+    p.midi = m;
+    p.oscs.forEach(o => o.frequency.setTargetAtTime(mtof(m), t, glide));
+  });
+  const dm = nearest(c.root, 31, 42, 36);
+  drone.d1.frequency.setTargetAtTime(mtof(dm), t, 0.8); drone.d2.frequency.setTargetAtTime(mtof(dm) + 0.45, t, 0.8);
+  drone.d3.frequency.setTargetAtTime(mtof(dm + 7), t, 0.8);
+  st.chord = c;
+  st.label = PC[c.root] + (c.q.minor ? ' minor' : c.q.name === 'open fifths' ? ' open' : ' major');
+  st.sub = c.q.name + (c.second !== null ? ' · descant in ' + PC[rootOf(c.second)] : '');
+}
+function voice(){
+  // continuous: vowel, brightness, swell and tremble follow the light and motion every frame
+  const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7, 0, 1);
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const F = v < 0.5 ? VOW.oo.map((f, i) => lerp(f, VOW.oh[i], v * 2)) : VOW.oh.map((f, i) => lerp(f, VOW.ah[i], (v - 0.5) * 2));
+  const breath = 0.85 + 0.15 * Math.sin(t * 0.5);
+  const swell = (0.55 + 0.35 * clamp(st.S * 2, 0, 1) + 0.6 * st.M) * breath;
+  parts.forEach((p, k) => {
+    const sc = p.female ? 1.18 : 1;
+    p.fs.forEach((f, i) => { f.frequency.setTargetAtTime(F[i] * sc, t, 0.3); f.Q.value = F[i] * sc / [90, 110, 150][i]; });
+    p.lg.gain.setTargetAtTime(6 + st.M * 40, t, 0.3);
+    if (k === 4) { if (st.chord && st.chord.second !== null) p.out.gain.setTargetAtTime(0.55 * swell, t, 0.6); }
+    else p.out.gain.setTargetAtTime(p.lvl * swell * (k === 3 ? 0.4 + v * 0.6 : 1), t, 0.5);
+  });
+  drone.dg.gain.setTargetAtTime((0.35 + 0.4 * (1 - v)) * (0.8 + st.M * 0.6), t, 0.8);
+}
+
+// ---------- seeing ----------
+function analyse(){
+  if (!source) return;
+  const sw = source.videoWidth || source.naturalWidth, sh = source.videoHeight || source.naturalHeight;
+  if (!sw) return;
+  const s = Math.max(64 / sw, 36 / sh);
+  tg.drawImage(source, (64 - sw * s) / 2, (36 - sh * s) / 2, sw * s, sh * s);
+  const d = tg.getImageData(0, 0, 64, 36).data;
+  const hist = new Array(12).fill(0), cols = hist.map(() => [0, 0, 0, 0]);
+  let L = 0, S = 0, Sw = 0, M = 0; const luma = new Float32Array(64 * 36);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), c = mx - mn;
+    const y = 0.2126 * r + 0.7152 * gg + 0.0722 * b; luma[p] = y; L += y;
+    if (prevLuma) M += Math.abs(y - prevLuma[p]);
+    const sat = mx ? c / mx : 0; S += sat * mx; Sw += mx;
+    if (c < 0.06) continue;
+    let h = mx === r ? ((gg - b) / c + 6) % 6 : mx === gg ? (b - r) / c + 2 : (r - gg) / c + 4;
+    const px = p % 64, py = (p / 64) | 0, cw = 1 - 0.5 * Math.hypot(px / 32 - 1, py / 18 - 1) / 1.42;
+    const w = sat * Math.sqrt(mx) * cw, pos = h * 2, b0 = Math.floor(pos) % 12, fr = pos - Math.floor(pos);
+    hist[b0] += w * (1 - fr); hist[(b0 + 1) % 12] += w * fr;
+    for (const [bi, ww] of [[b0, w * (1 - fr)], [(b0 + 1) % 12, w * fr]]) { const c = cols[bi]; c[0] += r * ww; c[1] += gg * ww; c[2] += b * ww; c[3] += ww; }
+  }
+  prevLuma = luma;
+  const n = 64 * 36, k = 0.25;
+  st.L += (L / n - st.L) * k; st.S += ((Sw ? S / Sw : 0) - st.S) * k; st.M += (clamp(M / n * 9, 0, 1) - st.M) * 0.2;
+  const tot = hist.reduce((a, b) => a + b, 0) || 1;
+  st.hist = st.hist.map((v, i) => v + (hist[i] / tot - v) * k);
+  st.cols = st.cols.map((c, i) => cols[i][3] ? c.map((v, j) => v + (cols[i][j] / cols[i][3] - v) * k) : c);
+  if (!ac) return;
+  const c = pickChord(), now = performance.now();
+  if (!st.chord) applyChord(c);
+  else if (c.key !== st.chord.key) {
+    if (!st.pending || st.pending.key !== c.key) { st.pending = c; st.pendingT = now; }
+    else if (now - st.pendingT > st.hold * 1000) { applyChord(c); st.pending = null; }
+  } else st.pending = null;
+  voice();
+}
+
+// ---------- the rose window ----------
+function draw(){
+  g.clearRect(0, 0, W, H);
+  if (source) { g.imageSmoothingQuality = 'high'; g.save(); if (source === vid) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(tiny, 0, 0, W, H); g.restore(); }
+  g.fillStyle = 'rgba(14,13,16,0.6)'; g.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36, ri = R * 0.36;
+  const mx = Math.max(...st.hist, 0.0001);
+  for (let i = 0; i < 12; i++) {
+    const a0 = (i * 30 - 90 - 15) * Math.PI / 180, a1 = a0 + Math.PI / 6, w = st.hist[i] / mx, lead = st.top.includes(i);
+    g.save();
+    if (lead) { g.shadowColor = HUES[i]; g.shadowBlur = 40 * dpr; }
+    g.globalAlpha = 0.1 + 0.85 * w;
+    g.fillStyle = HUES[i]; g.beginPath(); g.arc(cx, cy, R * (0.92 + 0.08 * w), a0, a1); g.arc(cx, cy, ri, a1, a0, true); g.closePath(); g.fill();
+    g.restore();
+  }
+  g.strokeStyle = '#0e0d10'; g.lineWidth = 3 * dpr;
+  for (let i = 0; i < 12; i++) { const a = (i * 30 - 90 - 15) * Math.PI / 180; g.beginPath(); g.moveTo(cx + Math.cos(a) * ri, cy + Math.sin(a) * ri); g.lineTo(cx + Math.cos(a) * R * 1.01, cy + Math.sin(a) * R * 1.01); g.stroke(); }
+  g.strokeStyle = 'rgba(241,237,230,0.25)'; g.lineWidth = dpr; g.beginPath(); g.arc(cx, cy, R * 1.03, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#0e0d10'; g.beginPath(); g.arc(cx, cy, ri, 0, Math.PI * 2); g.fill();
+  // live waveform ring
+  if (analyser) {
+    const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
+    g.strokeStyle = 'rgba(241,237,230,0.5)'; g.lineWidth = 1.2 * dpr; g.beginPath();
+    for (let k = 0; k <= 256; k++) { const a = k / 256 * Math.PI * 2, v = (buf[k * 4 % buf.length] - 128) / 128, rr = ri * (0.86 + v * 0.35); const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  g.textAlign = 'center'; g.fillStyle = '#f1ede6';
+  g.font = `italic 500 ${Math.round(ri * 0.34)}px "Cormorant Garamond", Georgia, serif`; g.textBaseline = 'middle';
+  g.fillText(st.label || '…', cx, cy);
+  // under the window: the mood line
+  g.font = `500 ${12 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.7)';
+  g.fillText(st.sub, cx, cy + R + 26 * dpr);
+  // light meter and color swatches, bottom corners
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const bx = 18 * dpr, by = H - 22 * dpr, bw = Math.min(160 * dpr, W * 0.22);
+  g.fillStyle = 'rgba(241,237,230,0.15)'; g.fillRect(bx, by, bw, 3 * dpr);
+  g.fillStyle = '#f1ede6'; g.fillRect(bx, by, bw * st.L, 3 * dpr);
+  g.fillStyle = 'rgba(241,237,230,0.7)'; g.fillText('Light ' + Math.round(st.L * 100) + '%   Motion ' + Math.round(st.M * 100) + '%', bx, by - 10 * dpr);
+  g.textAlign = 'right';
+  st.top.forEach((b, k) => {
+    const c = st.cols[b], x = W - 30 * dpr - k * 34 * dpr, y = H - 30 * dpr;
+    g.fillStyle = `rgb(${c.map(v => Math.round(clamp(v, 0, 1) * 255)).join(',')})`;
+    g.beginPath(); g.arc(x, y, 12 * dpr, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(241,237,230,0.6)'; g.lineWidth = dpr; g.stroke();
+  });
+  if (parts.length) {
+    g.fillStyle = 'rgba(241,237,230,0.6)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`;
+    const names = parts.filter((p, k) => p.midi !== null && (k < 4 || (st.chord && st.chord.second !== null)))
+      .map(p => p.name + ' ' + PC[p.midi % 12] + (Math.floor(p.midi / 12) - 1)).join('   ');
+    g.fillText(names, W - 18 * dpr, 30 * dpr);
+  }
+  g.textAlign = 'start';
+  requestAnimationFrame(draw);
+}
+
+// ---------- start ----------
+let loopOn = false;
+function loop(){ if (loopOn) return; loopOn = true; setInterval(analyse, 90); requestAnimationFrame(draw); }
+async function begin(){
+  $('gate').hidden = true;
+  buildAudio(); if (ac.state === 'suspended') await ac.resume();
+  loop();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('No camera here. Use "Sing a photo".'); return; }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:360}}, audio:false});
+    vid.srcObject = s; await vid.play(); source = vid; status('Listening to the light');
+  } catch (e) { status('Camera blocked. Use "Sing a photo", or allow the camera and reload.'); }
+}
+async function usePhoto(file){
+  if (!file) return;
+  const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+  if (!ac) { $('gate').hidden = true; buildAudio(); loop(); }
+  if (ac.state === 'suspended') await ac.resume();
+  if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
+  source = img; prevLuma = null; status('Singing your photo');
+}
+$('start').addEventListener('click', begin);
+$('photo').addEventListener('change', e => usePhoto(e.target.files[0]));
+$('photo2').addEventListener('change', e => usePhoto(e.target.files[0]));
+$('vol').addEventListener('input', e => { st.vol = +e.target.value; if (st.master) st.master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
+$('space').addEventListener('input', e => { st.space = +e.target.value; setSpace(); });
+$('hold').addEventListener('input', e => { st.hold = +e.target.value; });
+}
+</script>
+</body>
+</html>
