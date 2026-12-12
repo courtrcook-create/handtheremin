@@ -399,7 +399,7 @@ function draw(){
     g.beginPath(); g.arc(x, y, 12 * dpr, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(241,237,230,0.6)'; g.lineWidth = dpr; g.stroke();
   });
-  if (parts.length) {
+  if (parts.length && W / dpr > 640) {
     g.fillStyle = 'rgba(241,237,230,0.6)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`;
     const names = parts.filter((p, k) => p.midi !== null && (k < 4 || (k === 4 && st.chord && st.chord.second !== null) || (k === 5 && st.M > 0.05)))
       .map(p => p.name + ' ' + PC[p.midi % 12] + (Math.floor(p.midi / 12) - 1)).join('   ');
@@ -425,14 +425,23 @@ async function begin(){
 async function usePhoto(file){
   if (!file) return;
   const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
-  if (!ac) { $('gate').hidden = true; buildAudio(); loop(); }
+  $('gate').hidden = true; if (!ac) buildAudio(); loop();
   if (ac.state === 'suspended') await ac.resume();
   if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
   source = img; prevLuma = null; status('Singing your photo');
 }
-$('start').addEventListener('click', begin);
-$('photo').addEventListener('change', e => usePhoto(e.target.files[0]));
-$('photo2').addEventListener('change', e => usePhoto(e.target.files[0]));
+// ---------- phones: play through the silent switch, wake audio on any tap ----------
+const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let unlocked = false;
+function unlockAudio(){
+  if (unlocked) return; unlocked = true;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { const a = new Audio(SILENT); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); } catch (e) {}
+}
+['touchend', 'click', 'pointerup'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume(); }, {passive:true}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume(); });
+$('start').addEventListener('click', () => { unlockAudio(); begin(); });
+['photo', 'photo2'].forEach(id => $(id).addEventListener('change', e => { unlockAudio(); if (!ac) buildAudio(); ac.resume(); usePhoto(e.target.files[0]); }));
 $('vol').addEventListener('input', e => { st.vol = +e.target.value; if (st.master) st.master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
 $('space').addEventListener('input', e => { st.space = +e.target.value; setSpace(); });
 $('hold').addEventListener('input', e => { st.hold = +e.target.value; });
