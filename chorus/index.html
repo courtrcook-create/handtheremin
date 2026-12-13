@@ -37,6 +37,9 @@ header a{color:var(--ink)}
 @media(max-width:700px){.stage{aspect-ratio:auto;height:70vh}}
 #stage{display:block;width:100%;height:100%}
 #vid{display:none}
+.recdot{position:absolute;top:14px;right:14px;background:#0e0d10cc;border:1px solid #e0574a;color:#ffb4ab;border-radius:999px;padding:7px 14px 7px 28px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.recdot::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#e0574a;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
 .pill{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);background:#0e0d10cc;backdrop-filter:blur(8px);border:1px solid var(--rule);border-radius:999px;padding:7px 16px;font-size:14px;pointer-events:none}
 .gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(110% 90% at 50% 35%,#24222a 0,#0e0d10 70%)}
 .gate[hidden]{display:none}
@@ -51,6 +54,7 @@ header a{color:var(--ink)}
     <canvas id="stage" aria-label="Rose window showing which colors in the camera view are singing"></canvas>
     <video id="vid" playsinline muted></video>
     <div class="pill" id="status">Press begin to hear the light</div>
+    <div class="recdot" id="recdot" hidden>REC 0:00</div>
     <div class="gate" id="gate">
       <div>
         <svg width="120" height="120" viewBox="-60 -60 120 120" aria-hidden="true">
@@ -96,6 +100,29 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
 .chip b{color:var(--ink);font-weight:600}
 #yt{width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:12px;display:none}
 </style>
+<style>
+.recp{margin-top:20px;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px 22px;display:grid;gap:14px}
+.recp h2{font-size:34px;font-style:italic}
+.recbtn{background:#e0574a;color:#fff;border:0;border-radius:999px;min-height:48px;padding:0 26px;font-weight:600;font-size:16px;cursor:pointer}
+.recbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:14px;min-height:44px}
+.chk input{width:18px;height:18px;accent-color:var(--ink)}
+.takes{display:grid;gap:8px}
+.take{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px solid var(--rule);padding-top:10px}
+.take b{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-style:italic;font-weight:500;min-width:7ch}
+.take span{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.take input{background:var(--bg);border:1px solid var(--rule);border-radius:999px;min-height:40px;padding:0 14px;font-size:15px;flex:1 1 180px}
+</style>
+<section class="wrap" aria-labelledby="rech"><div class="recp">
+  <div><h2 id="rech">Record a take</h2>
+  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Press record, perform, press stop. Each take keeps the video of the window with the choir's sound, and you can save it as a video or as an MP3. Name your takes as you go to build your collection. Takes live on this page until you close it, so save the ones you love.</p></div>
+  <div class="row">
+    <button class="recbtn" id="rec" aria-pressed="false">Record</button>
+    <label class="chk"><input type="checkbox" id="withsong"> Include the song I'm listening to</label>
+  </div>
+  <div class="takes" id="takes"></div>
+</div></section>
+
 <section class="wrap" aria-labelledby="infh"><div class="inf">
   <div><h2 id="infh">Sing like a song</h2>
   <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Give the choir something to listen to and it takes on that song's key, chords, tempo, energy and texture. A bright synth track adds an airy arpeggio on the beat. A loud, distorted one adds a gritty power-chord layer. A song file is the most accurate. A YouTube link plays here while the microphone listens, so use speakers rather than headphones. You can also just talk, sing or hum.</p></div>
@@ -194,7 +221,7 @@ function buildAudio(){
   tl.frequency.value = 2; tg.gain.value = 0; tl.connect(tg); tg.connect(trem.gain); tl.start(); st.tl = tl; st.tg = tg;
   bus.connect(trem); trem.connect(dry); trem.connect(pre); pre.connect(verb); verb.connect(wet);
   dry.connect(master); wet.connect(master); master.connect(comp);
-  analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination);
+  analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination); st.mixOut = analyser;
   parts = [
     makePart('Bass', 36, 48, 1.1, false),
     makePart('Tenor', 48, 64, 0.85, false),
@@ -520,6 +547,89 @@ async function listenMic(kind){
     ref.on = true; ref.kind = kind; status('Listening with the mic');
   } catch (e) { status('The microphone is blocked. Allow it, or use a song file instead.'); }
 }
+// ---------- recording takes ----------
+const pickType = list => (window.MediaRecorder && list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })) || '';
+const VMIME = pickType(['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']);
+const AMIME = pickType(['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm']);
+let recDest = null, recV = null, recA = null, recT0 = 0, recTick = null, songInRec = false;
+const takes = [];
+const fmt = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const safeName = t => (t || 'Chorus take').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'Chorus take';
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function startRec(){
+  if (!window.MediaRecorder || !cv.captureStream) { status('This browser cannot record. Try Chrome, or Safari on a recent iPhone.'); return; }
+  unlockAudio();
+  if (!ac) { $('gate').hidden = true; buildAudio(); loop(); }
+  if (ac.state !== 'running') ac.resume();
+  if (!recDest) { recDest = ac.createMediaStreamDestination(); st.mixOut.connect(recDest); }
+  songInRec = $('withsong').checked && !!ref.songOut;
+  if (songInRec) ref.songOut.connect(recDest);
+  const vs = cv.captureStream(30), audio = recDest.stream.getAudioTracks();
+  const chunksV = [], chunksA = [];
+  recV = new MediaRecorder(new MediaStream([...vs.getVideoTracks(), ...audio]), VMIME ? {mimeType:VMIME, videoBitsPerSecond:6000000, audioBitsPerSecond:192000} : undefined);
+  recA = new MediaRecorder(new MediaStream(audio), AMIME ? {mimeType:AMIME, audioBitsPerSecond:192000} : undefined);
+  recV.ondataavailable = e => { if (e.data.size) chunksV.push(e.data); };
+  recA.ondataavailable = e => { if (e.data.size) chunksA.push(e.data); };
+  const rv = recV, ra = recA;
+  const done = Promise.all([new Promise(r => rv.onstop = r), new Promise(r => ra.onstop = r)]);
+  recV.start(1000); recA.start(1000); recT0 = performance.now();
+  $('rec').textContent = 'Stop'; $('rec').setAttribute('aria-pressed', 'true'); $('recdot').hidden = false;
+  recTick = setInterval(() => { $('recdot').textContent = 'REC ' + fmt(performance.now() - recT0); }, 250);
+  done.then(() => {
+    vs.getTracks().forEach(t => t.stop());
+    const n = takes.length + 1, vType = rv.mimeType || VMIME || 'video/webm', aType = ra.mimeType || AMIME || 'audio/webm';
+    takes.push({n, name:'Take ' + n, dur:rv.dur, video:new Blob(chunksV, {type:vType}), audio:new Blob(chunksA, {type:aType}), vExt:vType.includes('mp4') ? 'mp4' : 'webm'});
+    renderTakes(); status('Take ' + n + ' saved below. Download it as a video or an MP3.');
+  });
+}
+function stopRec(){
+  if (!recV) return;
+  recV.dur = performance.now() - recT0; recV.stop(); recA.stop(); clearInterval(recTick);
+  if (songInRec) { try { ref.songOut.disconnect(recDest); } catch (e) {} }
+  $('rec').textContent = 'Record'; $('rec').setAttribute('aria-pressed', 'false'); $('recdot').hidden = true;
+  recV = null;
+}
+$('rec').addEventListener('click', () => { recV ? stopRec() : startRec(); });
+function renderTakes(){
+  $('takes').innerHTML = takes.slice().reverse().map(t => `<div class="take" data-n="${t.n}">
+    <b>Take ${t.n}</b><span>${fmt(t.dur)}</span>
+    <input type="text" value="${t.name.replace(/"/g, '')}" aria-label="Name for take ${t.n}" data-act="name">
+    <button class="photo" data-act="video">Video</button><button class="photo" data-act="mp3">MP3</button></div>`).join('');
+}
+$('takes').addEventListener('input', e => { const el = e.target.closest('.take'); if (el && e.target.dataset.act === 'name') takes.find(t => t.n === +el.dataset.n).name = e.target.value; });
+$('takes').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = takes.find(x => x.n === +b.closest('.take').dataset.n);
+  if (b.dataset.act === 'video') saveBlob(t.video, safeName(t.name) + '.' + t.vExt);
+  if (b.dataset.act === 'mp3') {
+    const was = b.textContent; b.textContent = 'Making MP3…'; b.disabled = true;
+    try { if (!t.mp3) t.mp3 = await toMp3(t.audio); saveBlob(t.mp3, safeName(t.name) + '.mp3'); }
+    catch (err) { console.error(err); status('Could not make the MP3. The video download still has the sound.'); }
+    b.textContent = was; b.disabled = false;
+  }
+});
+let lameLoading = null;
+function loadLame(){
+  if (window.lamejs) return Promise.resolve();
+  return lameLoading ??= new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+}
+async function toMp3(blob){
+  await loadLame();
+  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+  const to16 = ch => { const o = new Int16Array(ch.length); for (let i = 0; i < ch.length; i++) { const v = Math.max(-1, Math.min(1, ch[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
+  const L = to16(buf.getChannelData(0)), R = to16(buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0));
+  const enc = new lamejs.Mp3Encoder(2, buf.sampleRate, 192), out = [];
+  for (let i = 0; i < L.length; i += 1152) {
+    const d = enc.encodeBuffer(L.subarray(i, i + 1152), R.subarray(i, i + 1152)); if (d.length) out.push(new Uint8Array(d));
+    if (i % (1152 * 400) === 0) await new Promise(r => setTimeout(r));    // keep the page responsive
+  }
+  const f = enc.flush(); if (f.length) out.push(new Uint8Array(f));
+  return new Blob(out, {type:'audio/mpeg'});
+}
+
 $('mic').addEventListener('click', () => { refReady(); stopRef(); listenMic('the mic'); });
 $('ytgo').addEventListener('click', () => {
   const u = $('ytu').value.trim(), m = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
