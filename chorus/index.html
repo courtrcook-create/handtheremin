@@ -484,15 +484,25 @@ function analyse(){
   if (!source) { if (ac && ref.on) harmony(0); return; }
   const sw = source.videoWidth || source.naturalWidth || source.width, sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw) return;
-  const s = Math.max(64 / sw, 36 / sh);
-  tg.drawImage(source, (64 - sw * s) / 2, (36 - sh * s) / 2, sw * s, sh * s);
+  const photo = source !== vid;
+  if (photo) {
+    // read the photo like a score: a window glides across it and back
+    const T = 40000, ph = (performance.now() - st.photoT0) % (2 * T), u = ph < T ? ph / T : 2 - ph / T;
+    const cw = Math.min(sw, sh * 16 / 9) * 0.35, ch = Math.min(sh, cw * 9 / 16 * 1.0);
+    const vy = 0.5 + 0.48 * Math.sin((performance.now() - st.photoT0) / 6500);   // drifts up and down as it travels
+    st.win = {x:u * (sw - cw), y:vy * (sh - ch), w:cw, h:ch, sw, sh};
+    tg.drawImage(source, st.win.x, st.win.y, cw, ch, 0, 0, 64, 36);
+  } else {
+    const s = Math.max(64 / sw, 36 / sh);
+    tg.drawImage(source, (64 - sw * s) / 2, (36 - sh * s) / 2, sw * s, sh * s);
+  }
   const d = tg.getImageData(0, 0, 64, 36).data;
   const hist = new Array(12).fill(0), cols = hist.map(() => [0, 0, 0, 0]);
   let L = 0, S = 0, Sw = 0, M = 0, MX = 0, MY = 0, MW = 0; const mh = new Array(12).fill(0); const luma = new Float32Array(64 * 36);
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), c = mx - mn;
     const y = 0.2126 * r + 0.7152 * gg + 0.0722 * b; luma[p] = y; L += y;
-    const dy = prevLuma ? Math.abs(y - prevLuma[p]) : 0; M += dy;
+    const dy = photo ? (p % 64 && luma[p - 1] !== undefined ? Math.abs(y - luma[p - 1]) * 0.5 : 0) : prevLuma ? Math.abs(y - prevLuma[p]) : 0; M += dy;   // photos: detail stands in for movement
     const px = p % 64, py = (p / 64) | 0, mv = dy > 0.05 ? dy : 0;
     if (mv) { MX += px * mv; MY += py * mv; MW += mv; }
     const sat = mx ? c / mx : 0; S += sat * mx; Sw += mx;
@@ -504,7 +514,7 @@ function analyse(){
     for (const [bi, ww] of [[b0, w * (1 - fr)], [(b0 + 1) % 12, w * fr]]) { const c = cols[bi]; c[0] += r * ww; c[1] += gg * ww; c[2] += b * ww; c[3] += ww; }
   }
   prevLuma = luma;
-  const n = 64 * 36, k = 0.45, Mraw = clamp(M / n * 9, 0, 1);
+  const n = 64 * 36, k = photo ? 0.12 : 0.45, Mraw = clamp(M / n * (photo ? 14 : 9), 0, 1);
   st.L += (L / n - st.L) * k; st.S += ((Sw ? S / Sw : 0) - st.S) * k;
   st.M += (Mraw - st.M) * 0.35; st.Mslow += (Mraw - st.Mslow) * 0.05;
   if (MW > 0) { st.mx += (MX / MW / 64 - st.mx) * 0.6; st.my += (MY / MW / 36 - st.my) * 0.6; }
@@ -766,6 +776,7 @@ $('inf').addEventListener('input', e => { ref.inf = +e.target.value; });
 function draw(){
   g.clearRect(0, 0, W, H);
   if (source) { g.imageSmoothingQuality = 'high'; g.save(); if (source === vid) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(tiny, 0, 0, W, H); g.restore(); }
+  const thumb = source && source !== vid && st.win ? st.win : null;
   g.fillStyle = 'rgba(14,13,16,0.6)'; g.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36, ri = R * 0.36;
   const mx = Math.max(...st.hist, 0.0001);
@@ -808,7 +819,7 @@ function draw(){
   g.fillStyle = 'rgba(241,237,230,0.7)'; g.fillText('Light ' + Math.round(st.L * 100) + '%   Motion ' + Math.round(st.M * 100) + '%', bx, by - 10 * dpr);
   g.textAlign = 'right';
   st.top.forEach((b, k) => {
-    const c = st.cols[b], x = W - 30 * dpr - k * 34 * dpr, y = H - 30 * dpr;
+    const c = st.cols[b], x = W - 30 * dpr - k * 34 * dpr - (thumb ? Math.min(W * 0.22, 200 * dpr) + 14 * dpr : 0), y = H - 30 * dpr;
     g.fillStyle = `rgb(${c.map(v => Math.round(clamp(v, 0, 1) * 255)).join(',')})`;
     g.beginPath(); g.arc(x, y, 12 * dpr, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(241,237,230,0.6)'; g.lineWidth = dpr; g.stroke();
@@ -818,6 +829,13 @@ function draw(){
     const names = parts.filter((p, k) => p.midi !== null && (k < 4 || (k === 4 && st.chord && st.chord.second !== null) || (k === 5 && st.M > 0.05)))
       .map(p => p.name + ' ' + PC[p.midi % 12] + (Math.floor(p.midi / 12) - 1)).join('   ');
     g.fillText(names, W - 18 * dpr, 30 * dpr);
+  }
+  if (thumb) {
+    const tw = Math.min(W * 0.22, 200 * dpr), th = tw * thumb.sh / thumb.sw, tx = W - tw - 18 * dpr, ty = H - th - 18 * dpr;
+    g.save(); g.globalAlpha = 0.9; g.drawImage(source, tx, ty, tw, th); g.restore();
+    g.strokeStyle = 'rgba(241,237,230,0.5)'; g.lineWidth = dpr; g.strokeRect(tx, ty, tw, th);
+    g.strokeStyle = '#f1ede6'; g.lineWidth = 2 * dpr;
+    g.strokeRect(tx + thumb.x / thumb.sw * tw, ty + thumb.y / thumb.sh * th, thumb.w / thumb.sw * tw, thumb.h / thumb.sh * th);
   }
   g.textAlign = 'start';
   requestAnimationFrame(draw);
@@ -842,7 +860,7 @@ async function usePhoto(file){
   $('gate').hidden = true; if (!ac) buildAudio(); loop();
   if (ac.state === 'suspended') await ac.resume();
   if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
-  source = img; prevLuma = null; status('Singing your photo');
+  source = img; prevLuma = null; st.photoT0 = performance.now(); status('Reading your photo like a score');
 }
 // ---------- phones: play through the silent switch, wake audio on any tap ----------
 const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
