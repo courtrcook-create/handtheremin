@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flow Sound</title>
-<meta name="claude:search" content="A yoga sound bath that listens to your practice through the camera. Roboflow recognizes eleven yoga poses, each with its own harmony and texture, while the speed, smoothness, openness and direction of your movement set the mood, so every flow becomes its own piece of music with a timeline of the poses you moved through.">
+<meta name="claude:search" content="A yoga sound bath that listens to your whole body through the camera. It tracks the shape of your body, reaching, folding, opening, balancing, twisting, seated or upside down, and the feeling of your movement, and turns them into harmony, texture and a melody led by your hands, with a glowing outline of your body and a timeline of your flow.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ header p{margin:0;color:var(--dim);max-width:46ch}
 </style>
 <header><div class="wrap">
   <h1>Flow sound</h1>
-  <p>Your yoga practice becomes music. Each pose has its own voice and the way you move between them sets the mood.</p>
+  <p>Your yoga practice becomes music. The shape of your body sets the harmony, your hands lead the melody and the feeling of your movement sets the mood.</p>
 </div></header>
 
 <style>
@@ -47,7 +47,7 @@ header p{margin:0;color:var(--dim);max-width:46ch}
 </style>
 <main class="wrap">
   <div class="stage">
-    <canvas id="stage" aria-label="Your practice, the pose you are in, the mood of your movement, and a timeline of your flow"></canvas>
+    <canvas id="stage" aria-label="Your body outlined in light, the shape you are in, the mood of your movement, and a timeline of your flow"></canvas>
     <video id="vid" playsinline muted></video>
     <div class="pill" id="status">Press begin when you are on your mat</div>
     <div class="gate" id="gate">
@@ -55,11 +55,11 @@ header p{margin:0;color:var(--dim);max-width:46ch}
         <svg width="150" height="90" viewBox="0 0 150 90" aria-hidden="true" fill="none" stroke-linecap="round">
           <circle cx="75" cy="50" r="34" stroke="#f6b89b" stroke-width="1.5" opacity=".5"/>
           <circle cx="75" cy="50" r="22" stroke="#a8c7f0" stroke-width="1.5" opacity=".7"/>
-          <circle cx="75" cy="22" r="5" fill="#ecebf3"/>
-          <path d="M75 28v26M75 54l-10 18M75 54l10 18M75 36L58 24M75 36l17-12" stroke="#ecebf3" stroke-width="2.5"/>
+          <circle cx="75" cy="14" r="5" fill="#ecebf3"/>
+          <path d="M75 20v32M75 52l-12 22M75 52l12 22M75 28L60 12M75 28l15-16" stroke="#ecebf3" stroke-width="2.5"/>
         </svg>
         <h2>Begin your flow</h2>
-        <p>Set your camera so it sees your whole body, then allow it. Roboflow recognizes your poses right here in the browser, and the video never leaves your device.</p>
+        <p>Set your camera a few steps away so it sees your whole body, then allow it. Your body is tracked right here in the browser and the video never leaves your device.</p>
         <button class="go" id="start">Begin</button><br>
         <label class="alt">or play a recorded yoga video<input type="file" id="file" accept="video/*"></label>
       </div>
@@ -75,9 +75,9 @@ input[type=range]{accent-color:var(--peach);width:160px;min-height:44px}
 .btn input{display:none}
 </style>
 <section class="wrap controls" aria-label="Settings">
-  <label class="ctl">Pose sensitivity<input id="sens" type="range" min="0" max="1" step="0.05" value="0.6"></label>
   <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
   <label class="ctl">Space<input id="space" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+  <label class="ctl">Responsiveness<input id="resp" type="range" min="0" max="1" step="0.05" value="0.6"></label>
   <button class="btn" id="fresh">New flow</button>
   <label class="btn">Play a video<input type="file" id="file2" accept="video/*"></label>
 </section>
@@ -94,14 +94,13 @@ input[type=range]{accent-color:var(--peach);width:160px;min-height:44px}
 .moods p{margin:0;color:var(--dim);font-size:15px}
 </style>
 <section class="wrap" aria-labelledby="ph">
-  <h2 id="ph" style="font-size:34px;margin-top:26px;font-style:italic">What each pose sings</h2>
-  <div class="poses" id="poselist"></div>
+  <h2 id="ph" style="font-size:34px;margin-top:26px;font-style:italic">What your body sings</h2>
+  <p style="color:var(--dim);max-width:70ch;margin:8px 0 0">It reads the shape of your body, not a list of pose names, so any pose, transition or improvised movement makes its own sound.</p>
+  <div class="poses" id="shapelist"></div>
   <div class="moods">
-    <div><h3>Speed</h3><p>Stillness is a quiet drone. Moving brings in notes, and the faster you go the more they come.</p></div>
-    <div><h3>Smoothness</h3><p>Fluid transitions glide with soft bells and long echoes. Sharp, strong moves pluck crisp notes.</p></div>
-    <div><h3>Shape of your spine</h3><p>Rounding forward darkens the sound into a hum. Arching back brightens it into an open "ah". In cat and cow it flips the whole chord.</p></div>
-    <div><h3>Close to the earth</h3><p>The lower your body is to the mat, the deeper and warmer the register, with sub bass rising beneath floor poses.</p></div>
-    <div><h3>Direction and openness</h3><p>Rising movement climbs in pitch and folding down descends. Opening wide spreads the harmony across the octaves.</p></div>
+    <div><h3>Your hands lead the melody</h3><p>As you move, notes follow the height of your highest hand, so sweeping your arms up climbs and lowering them descends.</p></div>
+    <div><h3>The feeling of your movement</h3><p>Slow and smooth is Flowing, with soft bells and long echoes. Strong and quick is Powerful, with crisp notes and a pulse. Arms wide and up is Joyful and bright. Folding in is Inward and hushed. Holding still lets the sound bloom.</p></div>
+    <div><h3>Closer to the earth</h3><p>The lower your body is to the mat, the deeper and warmer the sound, with a sub bass rising under floor work.</p></div>
   </div>
 </section>
 
@@ -109,68 +108,40 @@ input[type=range]{accent-color:var(--peach);width:160px;min-height:44px}
 footer{border-top:1px solid var(--rule);margin-top:34px;padding:20px 0 34px;color:var(--dim);font-size:14px}
 footer a{color:var(--ink)}
 </style>
-<footer><div class="wrap">Pose recognition by <a href="https://roboflow.com">Roboflow</a>, running on your device. Also try <a href="../">Theremin by hand</a>, <a href="../chorus/">Chorus of light</a> and <a href="../cat/">Catmosphere</a>.</div></footer>
+<footer><div class="wrap">Body tracking by Google MediaPipe, running on your device. Also try <a href="../">Theremin by hand</a>, <a href="../chorus/">Chorus of light</a> and <a href="../cat/">Catmosphere</a>.</div></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/inferencejs@1.3.0/dist/inference.js"></script>
 <script>
 {
-const KEY = 'rf_3bc6TddUqWP6dwLkBVFRXpsT0Xl1'; // Roboflow publishable key (browser-safe)
-const MODELS = [['yoga-b3wvm', 4], ['yoga-pose-detection-wozbq', 1], ['fitness2', 1]];
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+const SIZE = matchMedia('(pointer:coarse)').matches ? 'lite' : 'full';
+const POSE_URL = `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${SIZE}/float16/1/pose_landmarker_${SIZE}.task`;
 const $ = id => document.getElementById(id);
 const cv = $('stage'), g = cv.getContext('2d'), vid = $('vid');
-const tiny = document.createElement('canvas'); tiny.width = 64; tiny.height = 36;
-const tg = tiny.getContext('2d', {willReadFrequently:true});
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 const PC = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 
-// every pose: where it sits in the key, its chord, its texture
-const POSES = {
-  prayer:   {label:'Prayer',       off:0, tones:[0, 7, 12, 19],    fx:['bowl'],            col:'#f6d2a8', sings:'Open fifths around a singing bowl. Home.'},
-  raised:   {label:'Raised arms',  off:5, tones:[0, 4, 7, 11, 14], fx:['shimmer'],         col:'#ffe2a6', sings:'A lifted major seventh with a high shimmer.'},
-  sidebend: {label:'Side bend',    off:2, tones:[0, 3, 7, 10],     fx:['sway'],            col:'#c9b6ff', sings:'A soft minor chord that sways in pitch.'},
-  tree:     {label:'Tree',         off:0, tones:[0, 7, 14, 19],    fx:['whistle'],         col:'#b6e3c6', sings:'A single pure high tone that holds steady.'},
-  triangle: {label:'Triangle',     off:7, tones:[0, 4, 7, 14],     fx:['shimmer'],         col:'#ffd0b8', sings:'A bright, open triad.'},
-  warrior1: {label:'Warrior I',    off:7, tones:[0, 7, 12, 16],    fx:['sub', 'brass'],    col:'#ff9e86', sings:'Deep sub bass and a low brass swell.'},
-  warrior2: {label:'Warrior II',   off:0, tones:[0, 4, 7, 12, 16], fx:['sub', 'brass', 'shimmer'], col:'#ffb37a', sings:'Wide, heroic major across every octave.'},
-  chair:    {label:'Chair',        off:9, tones:[0, 5, 7, 10],     fx:['heart'],           col:'#f59fb0', sings:'Suspended tension over a heartbeat.'},
-  goddess:  {label:'Goddess',      off:9, tones:[0, 3, 7, 12],     fx:['throb', 'sub'],    col:'#e7a0d8', sings:'Earthy minor with a low, throbbing pulse.'},
-  downdog:  {label:'Downward dog', off:4, tones:[0, 3, 7, 10],     fx:['wind'],            col:'#a8c7f0', sings:'An upside-down chord with a falling breath.'},
-  catcow:   {label:'Cat / Cow',    off:0, tones:[0, 4, 7, 14],     fx:['voice'],           col:'#f2c38f', sings:'Round your back into cat and it hums a dark minor "oo". Dip into cow and it opens to a bright major "ah".'},
-  child:    {label:"Child's pose", off:5, tones:[0, 7, 12],        fx:['voice', 'overtone'], col:'#c8b8e8', sings:'Folded and quiet. A low hum close to the ground.'},
-  fold:     {label:'Forward fold', off:5, tones:[0, 3, 7, 10],     fx:['voice'],           col:'#b8c9e8', sings:'A soft hum that sinks lower the deeper you fold.'},
-  cobra:    {label:'Cobra',        off:7, tones:[0, 4, 7, 11],     fx:['shimmer', 'voice'], col:'#ffc9a0', sings:'A backbend that blooms into a rising major seventh.'},
-  bridge:   {label:'Bridge',       off:5, tones:[0, 4, 7, 14, 19], fx:['shimmer', 'sub'],  col:'#ffd9b0', sings:'An arch of sound with a high shimmer over a deep root.'},
-  camel:    {label:'Camel',        off:2, tones:[0, 4, 7, 11, 18], fx:['shimmer', 'wind'], col:'#ffe0c2', sings:'Heart open. Bright lydian air.'},
-  boat:     {label:'Boat',         off:7, tones:[0, 7, 14],        fx:['whistle', 'heart'], col:'#a8e0e0', sings:'Balance and core. A held tone over a steady pulse.'},
-  bound:    {label:'Bound angle',  off:9, tones:[0, 3, 7, 12],     fx:['throb'],           col:'#e0b0c8', sings:'Hips open. A warm minor that slowly throbs.'},
-  frog:     {label:'Frog',         off:9, tones:[0, 3, 7, 10],     fx:['throb', 'sub'],    col:'#d8a8c0', sings:'Deep hips. Earthy, low and pulsing.'},
-  plank:    {label:'Plank',        off:7, tones:[0, 7, 12, 16],    fx:['brass', 'heart'],  col:'#ff9e86', sings:'Strength. Low brass and a quickening heartbeat.'},
-  sideplank:{label:'Side plank',   off:2, tones:[0, 7, 12, 17],    fx:['brass', 'shimmer'], col:'#ffae8f', sings:'Strength with lift. Brass under a shimmer.'},
-  lotus:    {label:'Lotus',        off:0, tones:[0, 7, 12],        fx:['overtone'],        col:'#d7d3ff', sings:'A meditative drone with slow overtones.'},
-  flow:     {label:'Flowing',      off:null, tones:null,           fx:[],                  col:'#ecebf3'}
+// what the body is doing: each shape has its place in the key, its chord and its textures
+const SHAPES = {
+  tall:    {label:'Standing tall',       off:0, tones:[0, 7, 12, 16],     fx:[],                    col:'#f6d2a8', sings:'Home. A warm, open major chord.'},
+  reach:   {label:'Reaching up',         off:5, tones:[0, 4, 7, 11, 14],  fx:['shimmer'],           col:'#ffe2a6', sings:'Arms overhead lift into a bright major seventh with a high shimmer.'},
+  open:    {label:'Opening wide',        off:7, tones:[0, 4, 7, 14, 19],  fx:['shimmer', 'sub'],    col:'#ffd0b8', sings:'Arms wide and high spread the harmony across every octave.'},
+  strong:  {label:'Wide and strong',     off:7, tones:[0, 7, 12, 16],     fx:['sub', 'brass'],      col:'#ff9e86', sings:'A wide stance brings deep sub bass and a low brass swell.'},
+  side:    {label:'Bending to the side', off:2, tones:[0, 3, 7, 10],      fx:['sway'],              col:'#c9b6ff', sings:'A soft minor chord that sways with you.'},
+  balance: {label:'Balancing',           off:0, tones:[0, 7, 14, 19],     fx:['whistle'],           col:'#b6e3c6', sings:'One foot lifted. A single pure high tone holds steady.'},
+  twist:   {label:'Twisting',            off:2, tones:[0, 5, 7, 14],      fx:['sway', 'shimmer'],   col:'#f59fb0', sings:'Suspended harmony that swirls as you turn.'},
+  fold:    {label:'Folding forward',     off:5, tones:[0, 3, 7, 10],      fx:['voice'],             col:'#b8c9e8', sings:'A soft hum that sinks deeper the further you fold.'},
+  inverted:{label:'Upside down',         off:4, tones:[0, 3, 7, 10],      fx:['wind'],              col:'#a8c7f0', sings:'Head below hips. The chord turns over with a falling breath.'},
+  low:     {label:'Low and grounded',    off:9, tones:[0, 3, 7, 12],      fx:['throb', 'sub'],      col:'#e7a0d8', sings:'Squats, lunges and kneeling. Earthy and pulsing.'},
+  seated:  {label:'Seated',              off:0, tones:[0, 7, 12],         fx:['overtone'],          col:'#d7d3ff', sings:'A meditative drone with slow, moving overtones.'},
+  lying:   {label:'Lying down',          off:5, tones:[0, 7, 12, 19],     fx:['overtone', 'voice'], col:'#c8b8e8', sings:'Close to the floor. A low, quiet hum to rest in.'}
 };
-const MAP = [['cat cow','catcow'],['catcow','catcow'],['child','child'],['forward bend','fold'],['forward fold','fold'],['cobra','cobra'],['bhujang','cobra'],['bridge','bridge'],['camel','camel'],['boat','boat'],['boundangle','bound'],['bound angle','bound'],['frog','frog'],['sideplank','sideplank'],['side plank','sideplank'],['plank','plank'],['namaskara','prayer'],['raised','raised'],['side bend','sidebend'],['tree','tree'],['triang','triangle'],['warrior 1','warrior1'],['warrior 2','warrior2'],['chair','chair'],['goddess','goddess'],['downward','downdog'],['lotus','lotus']];
-const PALETTE = ['#f6b89b','#a8c7f0','#c9b6ff','#b6e3c6','#ffd0b8','#e7a0d8','#ffe2a6'];
-const norm = raw => {
-  const c = (raw || '').toLowerCase().trim(); if (!c || c === 'object' || c === 'objects' || c === 'person') return null;
-  const m = MAP.find(([k]) => c.includes(k)); if (m) return m[1];
-  // any other pose a model knows still gets a voice of its own
-  const k = 'x:' + c;
-  if (!POSES[k]) {
-    let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const minor = h % 2;
-    POSES[k] = {label:raw.trim().replace(/([a-z])([A-Z])/g, '$1 $2'), off:[0, 2, 4, 5, 7, 9][h % 6], tones:minor ? [0, 3, 7, 10] : [0, 4, 7, 14],
-                fx:[['shimmer'], ['voice'], ['throb'], ['whistle'], ['wind'], ['sway']][(h >> 3) % 6], col:PALETTE[(h >> 5) % PALETTE.length]};
-  }
-  return k;
-};
-$('poselist').innerHTML = Object.entries(POSES).filter(([k]) => k !== 'flow').map(([k, p]) => `<div><h3 style="color:${p.col}">${p.label}</h3><p>${p.sings}</p></div>`).join('');
+$('shapelist').innerHTML = Object.values(SHAPES).map(p => `<div><h3 style="color:${p.col}">${p.label}</h3><p>${p.sings}</p></div>`).join('');
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [15, 19], [16, 20]];
 
-let W = 0, H = 0, dpr = 1, ac, bus, wet, dry, analyser, master, pad = [], fx = {}, engine, wids = [], mirror = true, running = false;
-const st = {sens:0.6, vol:0.8, space:0.65, key:2, pose:'flow', chordPose:'prayer', poseT:0, cand:null, candT:0, lastSeen:0, box:null,
-            E:0, J:0, S:1, V:0, X:0.4, cx:0.5, cy:0.5, prevE:0, prevCy:0.5, mood:'Still', timeline:[], ripples:[], motes:[], nextArp:0, arpI:0, nextBeat:0, startT:0, third:null, T:0, cc:0, aspM:null, aspDev:0, level:0.5, prevMid:null};
-let prevLuma = null, prevMidLuma = null;
+let W = 0, H = 0, dpr = 1, ac, bus, wet, dry, analyser, master, pad = [], fx = {}, lm = null, mirror = true, running = false, lastTs = 0;
+const st = {vol:0.8, space:0.65, resp:0.6, key:2, shape:null, chordShape:'tall', shapeT:0, cand:null, candT:0, lastSeen:0, body:null, f:null,
+            E:0, J:0, S:1, V:0, open:0.4, torsoMax:0.2, twistBase:null, prev:null, prevE:0, mood:'Still', timeline:[], ripples:[], motes:[], nextArp:0, nextBeat:0};
 
 const ro = new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = cv.clientWidth * dpr; H = cv.height = cv.clientHeight * dpr; });
 ro.observe(cv);
@@ -195,7 +166,6 @@ function buildAudio(){
   bus.connect(dry); bus.connect(pre); pre.connect(verb); verb.connect(wet); dry.connect(master); wet.connect(master);
   master.connect(comp); analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination);
   setSpace();
-  // pad: five soft voices
   const padBus = ac.createGain(); padBus.gain.value = 0.11; padBus.connect(bus); fx.padBus = padBus;
   const swayL = ac.createOscillator(), swayG = ac.createGain(); swayL.frequency.value = 0.22; swayG.gain.value = 0; swayL.connect(swayG); swayL.start(); fx.sway = swayG;
   for (let i = 0; i < 5; i++) {
@@ -205,11 +175,9 @@ function buildAudio(){
     b.o.detune.value = 7; c.o.detune.value = -6; [a, b, c].forEach(x => swayG.connect(x.o.detune));
     pad.push({oscs:[a.o, b.o, c.o], f, g:vg, midi:null});
   }
-  // drone, a breath apart so it beats
   const dBus = ac.createGain(); dBus.gain.value = 0.22; const trem = ac.createGain(); dBus.connect(trem); trem.connect(bus);
   const tl = ac.createOscillator(), tgn = ac.createGain(); tl.frequency.value = 1.3; tgn.gain.value = 0; tl.connect(tgn); tgn.connect(trem.gain); tl.start(); fx.throb = tgn;
   fx.d = [osc('sine', 73, dBus, 0.6), osc('sine', 73.4, dBus, 0.5), osc('sine', 110, dBus, 0.25)];
-  // textures that pose can bring in
   const lay = name => { const gg = ac.createGain(); gg.gain.value = 0; gg.connect(bus); fx[name + 'G'] = gg; return gg; };
   const sh = lay('shimmer'); fx.sh = [osc('sine', 880, sh, 0.12), osc('sine', 1318, sh, 0.08), osc('sine', 1760, sh, 0.05)];
   const shT = ac.createOscillator(), shTG = ac.createGain(); shT.frequency.value = 6; shTG.gain.value = 0.04; shT.connect(shTG); shTG.connect(sh.gain); shT.start();
@@ -225,7 +193,7 @@ function buildAudio(){
   const ot = lay('overtone'), otf = ac.createBiquadFilter(); otf.type = 'bandpass'; otf.Q.value = 22; otf.connect(ot); fx.otF = otf;
   fx.ot = osc('sawtooth', 110, otf, 0.5);
   const bw = lay('breath'), bns = ac.createBufferSource(), bnf = ac.createBiquadFilter(); bns.buffer = nb; bns.loop = true; bnf.type = 'lowpass'; bnf.frequency.value = 900;
-  bns.connect(bnf); bnf.connect(bw); bns.start(); fx.breathF = bnf;
+  bns.connect(bnf); bnf.connect(bw); bns.start();
   const vo = lay('voice'); fx.vf = [[320, 1], [800, 0.45], [2400, 0.2]].map(([f, gn]) => { const b = ac.createBiquadFilter(), gg = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 6; gg.gain.value = gn * 3; b.connect(gg); gg.connect(vo); return b; });
   const vsum = ac.createGain(); fx.vf.forEach(b => vsum.connect(b));
   fx.vo = [osc('sawtooth', 147, vsum, 0.5), osc('sawtooth', 147, vsum, 0.5), osc('sawtooth', 220, vsum, 0.35)]; fx.vo[1].o.detune.value = 8;
@@ -237,25 +205,24 @@ function nearest(pc, lo, hi, from){
   for (let m = lo; m <= hi; m++) if (((m % 12) + 12) % 12 === pc && (best === null || Math.abs(m - from) < Math.abs(best - from))) best = m;
   return best ?? lo;
 }
-function rootPc(p){ return (st.key + (POSES[p].off ?? 0)) % 12; }
-function chordMidis(p){
-  const P = POSES[p], R = rootPc(p), spread = (st.X - 0.45) * 16, inverted = p === 'downdog', low = (st.level - 0.5) * 10;
-  const tones = P.tones.map(t => st.third && p === 'catcow' && (t % 12 === 3 || t % 12 === 4) ? t - (t % 12) + st.third : t);
+function rootPc(k){ return (st.key + SHAPES[k].off) % 12; }
+function chordMidis(k){
+  const P = SHAPES[k], R = rootPc(k), spread = (st.open - 0.45) * 16, low = ((st.f ? st.f.level : 0.5) - 0.5) * 10, inv = k === 'inverted';
   const bass = nearest(R, 36, 50, 44 - low * 0.6);
-  const up = tones.slice(1).map((t, i) => nearest((R + t) % 12, 50, 84, 58 - low + i * (5 + spread / 3) + spread * (inverted ? -0.5 : 0.5)));
+  const up = P.tones.slice(1).map((t, i) => nearest((R + t) % 12, 50, 84, 58 - low + i * (5 + spread / 3) + spread * (inv ? -0.5 : 0.5)));
   return [bass, ...up].slice(0, 5);
 }
-function voicePad(p, glide){
-  const t = ac.currentTime, ms = chordMidis(p);
+function voicePad(k, glide){
+  const t = ac.currentTime, ms = chordMidis(k);
   pad.forEach((v, i) => {
     const m = ms[i];
     if (m === undefined) { v.g.gain.setTargetAtTime(0, t, 0.8); return; }
     v.midi = m; v.oscs.forEach(o => o.frequency.setTargetAtTime(mtof(m), t, glide));
     v.g.gain.setTargetAtTime(i ? 0.9 : 1.1, t, 0.6);
   });
-  const R = rootPc(p), d = nearest(R, 33, 44, 38);
+  const R = rootPc(k), d = nearest(R, 33, 44, 38);
   fx.d[0].o.frequency.setTargetAtTime(mtof(d), t, 1.2); fx.d[1].o.frequency.setTargetAtTime(mtof(d) + 0.4, t, 1.2); fx.d[2].o.frequency.setTargetAtTime(mtof(d + 7), t, 1.2);
-  fx.sh.forEach((s, k) => s.o.frequency.setTargetAtTime(mtof(nearest((R + [0, 7, 4][k]) % 12, 76, 92, 82 + k * 4)), t, 0.4));
+  fx.sh.forEach((s, j) => s.o.frequency.setTargetAtTime(mtof(nearest((R + [0, 7, 4][j]) % 12, 76, 92, 82 + j * 4)), t, 0.4));
   fx.wh.o.frequency.setTargetAtTime(mtof(nearest((R + 7) % 12, 81, 93, 86)), t, 0.2);
   fx.sb.o.frequency.setTargetAtTime(mtof(nearest(R, 26, 37, 31)), t, 0.6);
   fx.br.forEach(b => b.o.frequency.setTargetAtTime(mtof(nearest(R, 40, 51, 45)), t, 0.6));
@@ -263,18 +230,17 @@ function voicePad(p, glide){
   const vr = nearest(R, 45, 56, 50);
   fx.vo[0].o.frequency.setTargetAtTime(mtof(vr), t, glide); fx.vo[1].o.frequency.setTargetAtTime(mtof(vr), t, glide); fx.vo[2].o.frequency.setTargetAtTime(mtof(vr + 7), t, glide);
 }
-function bowl(midi, vel, pan){
-  const t = ac.currentTime, out = ac.createGain(); out.gain.value = vel * 0.25;
-  let dest = out;
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(bus); } else out.connect(bus);
+function toBus(node, pan){ if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -0.9, 0.9); node.connect(p); p.connect(bus); } else node.connect(bus); }
+function bowl(midi, vel, pan, x, y, col){
+  const t = ac.currentTime, out = ac.createGain(); out.gain.value = vel * 0.25; toBus(out, pan);
   [[1, 1, 7], [2.76, 0.5, 4.5], [5.4, 0.25, 2.8], [8.93, 0.12, 1.6]].forEach(([r, a, dec]) => {
     [0, 0.6].forEach(det => {
       const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sine'; o.frequency.value = mtof(midi) * r + det;
       gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(a * 0.5, t + 0.01); gg.gain.setTargetAtTime(0, t + 0.02, dec / 3);
-      o.connect(gg); gg.connect(dest); o.start(t); o.stop(t + dec * 2);
+      o.connect(gg); gg.connect(out); o.start(t); o.stop(t + dec * 2);
     });
   });
-  st.ripples.push({x:st.cx, y:st.cy, t:performance.now(), col:POSES[st.chordPose].col});
+  st.ripples.push({x, y, t:performance.now(), col});
 }
 function pluck(midi, vel, smooth, pan){
   const t = ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), gg = ac.createGain(), f = ac.createBiquadFilter();
@@ -283,8 +249,7 @@ function pluck(midi, vel, smooth, pan){
   const atk = 0.004 + smooth * 0.07, dec = 0.12 + smooth * 1.1;
   gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vel * 0.16, t + atk); gg.gain.setTargetAtTime(0, t + atk, dec);
   const g2 = ac.createGain(); g2.gain.value = 0.25 + (1 - smooth) * 0.3;
-  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(gg);
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; gg.connect(p); p.connect(bus); } else gg.connect(bus);
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(gg); toBus(gg, pan);
   o.start(t); o2.start(t); o.stop(t + dec * 6 + 0.2); o2.stop(t + dec * 6 + 0.2);
 }
 function heartbeat(){
@@ -297,137 +262,142 @@ function heartbeat(){
   });
 }
 
-// ---------- seeing: Roboflow for poses, frame motion for feeling ----------
-function setPose(p, now){
-  if (p === st.pose) return;
-  const last = st.timeline[st.timeline.length - 1];
-  if (last) last.t1 = now;
-  st.timeline.push({pose:p, t0:now, t1:null});
-  st.pose = p; st.poseT = now; st.cc = 0; st.T = 0; if (p !== 'catcow') st.third = null;
-  if (p !== 'flow') {
-    st.chordPose = p;
-    voicePad(p, 0.15 + st.S * 1.4);
-    bowl(nearest(rootPc(p), 60, 72, 66), 0.9, (st.cx - 0.5) * 1.2);
-  }
+// ---------- reading the body ----------
+function fit(){ const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, s = Math.max(W / vw, H / vh); return {s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh}; }
+function toStage(p){ const F = fit(), x = F.ox + p.x * F.vw * F.s, y = F.oy + p.y * F.vh * F.s; return {x:(mirror ? W - x : x) / W, y:y / H, v:p.visibility ?? 1}; }
+function features(L){
+  const P = i => L[i], vis = i => (L[i].visibility ?? 1) > 0.5, mid = (a, b) => ({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2});
+  const sh = mid(P(11), P(12)), hp = mid(P(23), P(24)), torso = Math.hypot(sh.x - hp.x, sh.y - hp.y) || 0.15;
+  st.torsoMax = Math.max(st.torsoMax * 0.9995, torso);
+  const T = st.torsoMax, upr = (hp.y - sh.y) / T;                              // 1 upright, 0 level, below 0 upside down
+  const arms = clamp(((sh.y - P(15).y) + (sh.y - P(16).y)) / 2 / T / 1.6 + 0.4, 0, 1);
+  const span = clamp(Math.hypot(P(15).x - P(16).x, P(15).y - P(16).y) / T / 2.6, 0, 1);
+  const feet = vis(27) && vis(28), stance = feet ? clamp(Math.abs(P(27).x - P(28).x) / T / 1.4, 0, 1) : 0;
+  const balance = feet && upr > 0.7 && Math.abs(P(27).y - P(28).y) / T > 0.45;
+  const lat = (sh.x - hp.x) / T;
+  const r = Math.abs(P(11).x - P(12).x) / Math.max(0.01, Math.abs(P(23).x - P(24).x));
+  if (st.twistBase === null || (upr > 0.85 && Math.abs(lat) < 0.1)) st.twistBase = st.twistBase === null ? r : st.twistBase + (r - st.twistBase) * 0.02;
+  const twist = upr > 0.6 ? clamp((st.twistBase - r) / st.twistBase * 2, 0, 1) : 0;
+  const ankY = (P(27).y + P(28).y) / 2, inv = (feet && ankY < hp.y - 0.05) || upr < -0.35;     // feet above hips, or shoulders well below them
+  const lying = !inv && Math.abs(upr) < 0.35 && Math.abs(sh.x - hp.x) / T > 0.7;
+  const kneeY = (P(25).y + P(26).y) / 2;
+  const seated = upr > 0.55 && vis(25) && vis(26) && Math.abs(kneeY - hp.y) / T < 0.35 && hp.y > 0.5 && (!feet || (ankY - hp.y) / T < 0.45);
+  const low = !seated && upr > 0.4 && vis(25) && vis(26) && (kneeY - hp.y) / T < 0.55;          // hips sunk toward knee height
+  const fold = inv || lying ? 0 : clamp((0.75 - upr) / 0.75, 0, 1);
+  return {sh, hp, T, upr, arms, span, stance, balance, lat, twist, inv, lying, seated, low, fold, level:clamp((P(0).y + hp.y) / 2, 0, 1)};
 }
-function motion(){
-  const src = vid; if (!src.videoWidth) return;
-  const sw = src.videoWidth, sh = src.videoHeight, s = Math.max(64 / sw, 36 / sh);
-  tg.drawImage(src, (64 - sw * s) / 2, (36 - sh * s) / 2, sw * s, sh * s);
-  const d = tg.getImageData(0, 0, 64, 36).data, luma = new Float32Array(64 * 36);
-  let M = 0, MX = 0, MY = 0, MW = 0, X2 = 0, Y2 = 0;
-  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-    const y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; luma[p] = y;
-    if (!prevLuma) continue;
-    const dy = Math.abs(y - prevLuma[p]); M += dy;
-    if (dy > 0.05) { const px = p % 64 / 64, py = ((p / 64) | 0) / 36; MX += px * dy; MY += py * dy; MW += dy; X2 += px * px * dy; Y2 += py * py * dy; }
+function shapeOf(f){
+  if (f.inv) return 'inverted';
+  if (f.lying) return 'lying';
+  if (f.balance) return 'balance';
+  if (f.fold > 0.55) return 'fold';
+  if (f.seated) return 'seated';
+  if (f.low) return 'low';
+  if (Math.abs(f.lat) > 0.28) return 'side';
+  if (f.twist > 0.45) return 'twist';
+  if (f.arms > 0.7 && f.span > 0.6) return 'open';
+  if (f.arms > 0.7) return 'reach';
+  if (f.stance > 0.6) return 'strong';
+  return 'tall';
+}
+function setShape(k, now){
+  if (k === st.shape) return;
+  const last = st.timeline[st.timeline.length - 1]; if (last) last.t1 = now;
+  st.timeline.push({shape:k, t0:now, t1:null});
+  st.shape = k; st.shapeT = now; st.chordShape = k;
+  voicePad(k, 0.15 + st.S * 1.4);
+  const c = st.body ? st.body.center : {x:0.5, y:0.5};
+  bowl(nearest(rootPc(k), 60, 72, 66), 0.9, (c.x - 0.5) * 1.2, c.x, c.y, SHAPES[k].col);
+}
+function onBody(L, now){
+  const pts = L.map(toStage), f = features(L);
+  const watch = [0, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+  let sp = 0, vy = 0;
+  if (st.prev) {
+    const dt = Math.max(0.016, (now - st.prevT) / 1000);
+    watch.forEach(i => { sp += Math.hypot(pts[i].x - st.prev[i].x, pts[i].y - st.prev[i].y) / dt; });
+    vy = ((st.prev[15].y + st.prev[16].y) - (pts[15].y + pts[16].y)) / 2 / dt;             // hands rising is positive
   }
-  prevLuma = luma;
-  if (st.box) {
-    const bx = mirror ? 1 - st.box.x : st.box.x; let my = 0, mw = 0;
-    for (let p = 0; p < luma.length; p++) {
-      const px = p % 64 / 64, py = ((p / 64) | 0) / 36;
-      if (Math.abs(px - bx) > st.box.w / 5 || Math.abs(py - st.box.y) > st.box.h * 0.6) continue;
-      const dy = prevMidLuma ? Math.abs(luma[p] - prevMidLuma[p]) : 0; if (dy > 0.04) { my += py * dy; mw += dy; }
-    }
-    if (mw > 0.3) { const m = my / mw; if (st.prevMid !== null) st.cc = st.cc * 0.96 + (st.prevMid - m) * 4; st.prevMid = m; }
-    else st.cc *= 0.985;
-  }
-  prevMidLuma = luma;
-  const Eraw = clamp(M / (64 * 36) * 10, 0, 1);
+  st.prev = pts; st.prevT = now;
+  const Eraw = clamp(sp / watch.length / (f.T * 3 + 0.05) * 0.5, 0, 1);
   st.E += (Eraw - st.E) * 0.2;
-  st.J += (Math.abs(Eraw - st.prevE) - st.J) * 0.08; st.prevE = Eraw;
-  st.S += (clamp(1 - st.J * 14, 0, 1) - st.S) * 0.08;
-  if (MW > 0.5) {
-    const mx = MX / MW, my = MY / MW, spread = Math.sqrt(Math.max(0, X2 / MW - mx * mx) + Math.max(0, Y2 / MW - my * my));
-    const dispX = mirror ? 1 - mx : mx;
-    st.cx += (dispX - st.cx) * 0.25; st.V += ((st.prevCy - my) * 8 - st.V) * 0.15; st.prevCy = my; st.cy += (my - st.cy) * 0.25;
-    if (!st.box) st.X += (clamp(spread * 2.6, 0, 1) - st.X) * 0.05;
-  }
-  if (st.box) st.X += (clamp((st.box.w * st.box.h - 0.08) / 0.35, 0, 1) - st.X) * 0.08;
-  st.mood = st.E < 0.04 ? 'Still' : st.S > 0.6 && st.E < 0.35 ? 'Flowing' : st.S < 0.4 && st.E > 0.25 ? 'Fiery' : st.X > 0.62 ? 'Expansive' : st.X < 0.3 ? 'Inward' : st.V > 0.25 ? 'Rising' : st.V < -0.25 ? 'Grounding' : 'Steady';
+  st.J += (Math.abs(Eraw - st.prevE) - st.J) * 0.1; st.prevE = Eraw;
+  st.S += (clamp(1 - st.J * 10, 0, 1) - st.S) * 0.08;
+  st.V += (clamp(vy * 1.5, -1, 1) - st.V) * 0.15;
+  st.open += (clamp(Math.max(f.arms, f.span) * 0.6 + f.stance * 0.4, 0, 1) - st.open) * 0.15;
+  st.f = f; st.lastSeen = now;
+  const hand = pts[15].y < pts[16].y ? pts[15] : pts[16];
+  st.body = {pts, center:{x:(pts[23].x + pts[24].x + pts[11].x + pts[12].x) / 4, y:(pts[23].y + pts[24].y + pts[11].y + pts[12].y) / 4}, hand};
+  const k = shapeOf(f), hold = 700 - st.resp * 500;
+  if (k !== st.cand) { st.cand = k; st.candT = now; } else if (now - st.candT > hold) setShape(k, now);
+  st.mood = st.E < 0.04 ? (['low', 'seated', 'lying', 'fold'].includes(st.shape) ? 'Restful' : 'Centered')
+          : st.S < 0.4 && st.E > 0.3 ? 'Powerful'
+          : f.arms > 0.7 && f.span > 0.55 ? 'Joyful'
+          : f.fold > 0.55 ? 'Inward'
+          : st.V > 0.3 ? 'Rising' : st.V < -0.3 ? 'Releasing'
+          : st.S > 0.6 ? 'Flowing' : 'Steady';
 }
 function score(){
-  // continuous sound follows the feeling of the movement every frame
-  const t = ac.currentTime, now = performance.now(), P = POSES[st.pose], held = st.pose === 'flow' ? 0 : clamp((now - st.poseT) / 6000, 0, 1);
+  if (!ac || !st.shape) return;
+  const t = ac.currentTime, now = performance.now(), P = SHAPES[st.shape], f = st.f, held = clamp((now - st.shapeT) / 6000, 0, 1);
+  const here = now - st.lastSeen < 800, E = here ? st.E : 0;
   const has = n => P.fx.includes(n) ? 0.25 + 0.75 * held : 0;
-  st.T += (clamp(st.cc * 1.4 + st.aspDev * 3, -1, 1) - st.T) * 0.15;
-  if (st.pose === 'catcow') {
-    if (st.T > 0.18 && st.third !== 3) { st.third = 3; voicePad('catcow', 0.18); }
-    else if (st.T < -0.18 && st.third !== 4) { st.third = 4; voicePad('catcow', 0.18); }
-  } else if (st.third) st.third = null;
-  const open = clamp(0.5 - st.T * 0.5 + (st.pose === 'catcow' ? 0 : 0.2 * st.X), 0, 1), lv = (x, y, a) => x + (y - x) * a;
-  [[320, 760], [800, 1220], [2400, 2700]].forEach(([a, b], i) => fx.vf[i].frequency.setTargetAtTime(lv(a, b, open), t, 0.12));
-  fx.voiceG.gain.setTargetAtTime(has('voice') * (0.35 + 0.3 * st.E) + 0.06 * st.E, t, 0.3);
-  fx.subG.gain.setTargetAtTime(Math.max(has('sub') * 0.55, clamp(st.level - 0.55, 0, 0.4) * 0.6), t, 0.6);
-  pad.forEach(v => v.f.frequency.setTargetAtTime(380 * (1.4 - st.level * 0.6) - 150 * st.T + 2600 * (0.35 * st.E + 0.65 * st.X) + 900 * held, t, 0.25));
-  fx.padBus.gain.setTargetAtTime(0.08 + 0.06 * st.E + 0.04 * held, t, 0.4);
-  fx.sway.gain.setTargetAtTime(has('sway') * 28, t, 0.5);
+  const lift = f ? f.arms : 0.3, fold = f ? f.fold : 0, level = f ? f.level : 0.5;
+  // the whole bed brightens as you open and lift, darkens as you fold and lower
+  pad.forEach(v => v.f.frequency.setTargetAtTime(380 + 2400 * (0.3 * E + 0.45 * st.open + 0.25 * lift) * (1 - 0.5 * fold) + 700 * held, t, 0.25));
+  fx.padBus.gain.setTargetAtTime(0.08 + 0.06 * E + 0.04 * held, t, 0.4);
+  fx.sway.gain.setTargetAtTime(Math.max(has('sway') * 28, f ? Math.abs(f.lat) * 40 : 0), t, 0.5);
   fx.throb.gain.setTargetAtTime(has('throb') * 0.45, t, 0.4);
-  fx.shimmerG.gain.setTargetAtTime(has('shimmer') * 0.5, t, 0.6);
+  fx.shimmerG.gain.setTargetAtTime(Math.max(has('shimmer') * 0.5, clamp(lift - 0.55, 0, 0.45) * 0.8), t, 0.5);
   fx.whistleG.gain.setTargetAtTime(has('whistle') * 0.45, t, 0.6);
-  fx.brassG.gain.setTargetAtTime(has('brass') * 0.5 * (0.6 + st.E), t, 0.4);
-  fx.windG.gain.setTargetAtTime(has('wind') * 0.18 + 0.05 * st.E * (1 - st.S), t, 0.4);
+  fx.subG.gain.setTargetAtTime(Math.max(has('sub') * 0.55, clamp(level - 0.6, 0, 0.4) * 0.7), t, 0.6);
+  fx.brassG.gain.setTargetAtTime(has('brass') * 0.5 * (0.6 + E), t, 0.4);
+  fx.windG.gain.setTargetAtTime(Math.max(has('wind') * 0.2, fold * 0.08) + 0.05 * E * (1 - st.S), t, 0.4);
   fx.windF.frequency.setTargetAtTime(400 + 1600 * (0.5 + 0.5 * Math.sin(t * 0.4)), t, 0.3);
   fx.overtoneG.gain.setTargetAtTime(has('overtone') * 0.35, t, 0.8);
   fx.otF.frequency.setTargetAtTime(fx.ot.o.frequency.value * (4 + 4 * (0.5 + 0.5 * Math.sin(t * 0.35))), t, 0.2);
-  fx.breathG.gain.setTargetAtTime(0.02 + 0.09 * st.E * st.S, t, 0.3);
-  setSpaceDyn(t);
-  // notes come with movement: faster movement, more notes; rising climbs, falling descends
-  if (st.E > 0.05 && now > st.nextArp) {
-    const P2 = POSES[st.chordPose], R = rootPc(st.chordPose);
-    const scale = []; for (let m = 55; m <= 91; m++) if (P2.tones.some(tn => (R + tn) % 12 === ((m % 12) + 12) % 12)) scale.push(m);
-    const home = Math.round((1 - st.cy) * (scale.length - 1));
-    st.arpI += st.V > 0.12 ? 1 : st.V < -0.12 ? -1 : (Math.random() < 0.5 ? 1 : -1);
-    if (Math.abs(st.arpI - home) > 4) st.arpI = home;
-    st.arpI = clamp(st.arpI, 0, scale.length - 1);
-    pluck(scale[st.arpI], clamp(0.4 + st.E * 1.4, 0, 1), st.S, (st.cx - 0.5) * 1.4);
-    st.motes.push({x:st.cx, y:st.cy, t:now, col:POSES[st.chordPose].col});
-    st.nextArp = now + clamp(650 - st.E * 1400, 110, 650) * (st.S > 0.6 ? 1.3 : 1);
+  fx.breathG.gain.setTargetAtTime(0.02 + 0.09 * E * st.S, t, 0.3);
+  const open = clamp(0.5 + lift * 0.4 - fold * 0.7 + (st.mood === 'Joyful' ? 0.2 : 0), 0, 1), lv = (x, y, a) => x + (y - x) * a;
+  [[320, 760], [800, 1220], [2400, 2700]].forEach(([a, b], i) => fx.vf[i].frequency.setTargetAtTime(lv(a, b, open), t, 0.12));
+  fx.voiceG.gain.setTargetAtTime(Math.max(has('voice') * (0.35 + 0.3 * E), fold * 0.25), t, 0.3);
+  const w = (0.3 + st.space * 1.3) * (0.75 + 0.5 * st.S - 0.3 * E); wet.gain.setTargetAtTime(Math.max(0.1, w), t, 0.5);
+  // your highest hand leads the melody
+  if (here && E > 0.05 && now > st.nextArp && st.body) {
+    const R = rootPc(st.chordShape), tones = SHAPES[st.chordShape].tones, scale = [];
+    for (let m = 55; m <= 91; m++) if (tones.some(tn => (R + tn) % 12 === ((m % 12) + 12) % 12)) scale.push(m);
+    const target = 91 - clamp(st.body.hand.y, 0, 1) * 36;
+    let m = scale[0]; for (const x of scale) if (Math.abs(x - target) < Math.abs(m - target)) m = x;
+    pluck(m, clamp(0.4 + E * 1.4, 0, 1), st.S, (st.body.hand.x - 0.5) * 1.4);
+    st.motes.push({x:st.body.hand.x, y:st.body.hand.y, t:now, col:SHAPES[st.chordShape].col});
+    st.nextArp = now + clamp(650 - E * 1400, 110, 650) * (st.S > 0.6 ? 1.3 : 1);
   }
-  if (P.fx.includes('heart') && now > st.nextBeat) { heartbeat(); st.nextBeat = now + 950 - held * 200; }
+  if (here && (P.fx.includes('brass') || st.mood === 'Powerful') && E > 0.2 && now > st.nextBeat) { heartbeat(); st.nextBeat = now + 900 - E * 300; }
 }
-function setSpaceDyn(t){ const w = (0.3 + st.space * 1.3) * (0.75 + 0.5 * st.S - 0.3 * st.E); wet.gain.setTargetAtTime(Math.max(0.1, w), t, 0.5); }
 
-async function loadModels(){
-  engine = engine || new inferencejs.InferenceEngine();
-  const t0 = performance.now();
-  const tick = setInterval(() => status('Loading Roboflow pose models… ' + Math.round((performance.now() - t0) / 1000) + 's'), 250);
-  await Promise.all(MODELS.map(async ([n, v]) => { try { wids.push(await engine.startWorker(n, v, KEY, [{scoreThreshold:0.1, maxNumBoxes:3}])); } catch (e) { console.error('model failed', n, e); } }));
-  clearInterval(tick);
-  status(wids.length ? 'Ready. Move into your first pose.' : 'Pose models could not load. Movement still makes music.');
+// ---------- body tracking ----------
+async function loadTracker(){
+  status('Loading body tracking…');
+  try {
+    const v = await import(MP + '/vision_bundle.mjs');
+    const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+    const opts = d => ({baseOptions:{modelAssetPath:POSE_URL, delegate:d}, runningMode:'VIDEO', numPoses:1, minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5});
+    try { lm = await v.PoseLandmarker.createFromOptions(fs, opts('GPU')); } catch (e) { lm = await v.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+    status('Ready. Step back until your whole body is in view.');
+  } catch (e) { console.error(e); status('Body tracking could not load. Check your connection and reload.'); }
 }
-let busy = false, rr = 0; const lastPreds = {};
-async function infer(){
-  if (wids.length && !busy && vid.readyState >= 2) {
-    busy = true;
+function track(){
+  if (lm && vid.readyState >= 2) {
+    let ts = performance.now(); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
     try {
-      const w = wids[rr++ % wids.length];
-      lastPreds[w] = {p:await engine.infer(w, await createImageBitmap(vid)), t:performance.now()};
-      const res = Object.values(lastPreds).filter(x => performance.now() - x.t < 800).map(x => x.p);
-      const now = performance.now(), thr = 0.6 - 0.45 * st.sens;
-      let best = null;
-      for (const p of res.flat()) if (p && p.bbox && norm(p.class) && (!best || p.confidence > best.confidence)) best = p;
-      if (best && best.confidence >= thr) {
-        const vw = vid.videoWidth, vh = vid.videoHeight, b = best.bbox;
-        st.box = {x:mirror ? 1 - b.x / vw : b.x / vw, y:b.y / vh, w:b.width / vw, h:b.height / vh, c:best.confidence};
-        const asp = b.height / Math.max(1, b.width);
-        st.aspM = st.aspM === null ? asp : st.aspM + (asp - st.aspM) * 0.02;
-        st.aspDev += ((asp - st.aspM) / st.aspM - st.aspDev) * 0.3;
-        st.level += ((b.y + b.height * 0.25) / vh - st.level) * 0.1;
-        const p = norm(best.class); st.lastSeen = now;
-        if (p !== st.cand) { st.cand = p; st.candT = now; }
-        else if (now - st.candT > 450) setPose(p, now);
-      } else if (now - st.lastSeen > 900) { setPose('flow', now); st.box = null; st.cand = null; }
-      if (st.pose !== 'flow' || st.lastSeen) status(st.pose === 'flow' ? 'Flowing between poses' : 'Holding ' + POSES[st.pose].label);
+      const r = lm.detectForVideo(vid, ts), L = r.landmarks && r.landmarks[0];
+      if (L) { onBody(L, ts); if (st.shape) status(SHAPES[st.shape].label + ' · ' + st.mood); }
+      else if (ts - st.lastSeen > 1500) status('Step back until your whole body is in view.');
     } catch (e) { console.warn(e); }
-    busy = false;
   }
-  requestAnimationFrame(infer);
+  requestAnimationFrame(track);
 }
 
 // ---------- picture ----------
-function fit(){ const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, s = Math.max(W / vw, H / vh); return {s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh}; }
 function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 function draw(){
   const now = performance.now();
@@ -435,34 +405,42 @@ function draw(){
   if (vid.readyState >= 2) {
     const F = fit(); g.save();
     if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
-    g.filter = 'grayscale(1) contrast(1.1) brightness(0.55)'; g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore(); g.filter = 'none';
+    g.filter = 'grayscale(1) contrast(1.1) brightness(0.45)'; g.drawImage(vid, F.ox, F.oy, F.vw * F.s, F.vh * F.s); g.restore(); g.filter = 'none';
   }
   g.fillStyle = 'rgba(18,23,38,0.6)'; g.fillRect(0, 0, W, H);
-  const P = POSES[st.pose], col = POSES[st.chordPose].col, held = st.pose === 'flow' ? 0 : clamp((now - st.poseT) / 6000, 0, 1);
-  // aura around you: size is openness, glow is how long you have held
-  const ax = (st.box ? st.box.x : st.cx) * W, ay = (st.box ? st.box.y : st.cy) * H;
-  const ar = Math.min(W, H) * (0.18 + 0.3 * st.X) * (1 + 0.04 * Math.sin(now / 900));
-  const gr = g.createRadialGradient(ax, ay, ar * 0.1, ax, ay, ar);
-  gr.addColorStop(0, rgba(col, 0.1 + 0.25 * held)); gr.addColorStop(1, rgba(col, 0));
-  g.fillStyle = gr; g.beginPath(); g.arc(ax, ay, ar, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = rgba(col, 0.25 + 0.5 * held); g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(ax, ay, ar * 0.8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * held); g.stroke();
-  // ripples from bowls, motes from notes
+  const k = st.shape || 'tall', col = SHAPES[k].col, held = st.shape ? clamp((now - st.shapeT) / 6000, 0, 1) : 0, here = now - st.lastSeen < 800;
+  if (st.body && here) {
+    const b = st.body, c = b.center, ar = Math.min(W, H) * (0.2 + 0.3 * st.open) * (1 + 0.04 * Math.sin(now / 900));
+    const gr = g.createRadialGradient(c.x * W, c.y * H, ar * 0.1, c.x * W, c.y * H, ar);
+    gr.addColorStop(0, rgba(col, 0.1 + 0.25 * held)); gr.addColorStop(1, rgba(col, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(c.x * W, c.y * H, ar, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = rgba(col, 0.25 + 0.5 * held); g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(c.x * W, c.y * H, ar * 0.85, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * held); g.stroke();
+    // your body in light
+    g.save(); g.lineCap = 'round'; g.shadowColor = col; g.shadowBlur = 18 * dpr; g.strokeStyle = rgba(col, 0.9); g.lineWidth = (3 + 3 * st.E) * dpr;
+    g.beginPath();
+    for (const [a, z] of BONES) { if (b.pts[a].v < 0.4 || b.pts[z].v < 0.4) continue; g.moveTo(b.pts[a].x * W, b.pts[a].y * H); g.lineTo(b.pts[z].x * W, b.pts[z].y * H); }
+    g.stroke();
+    const head = b.pts[0], hr = Math.hypot(b.pts[11].x - b.pts[12].x, b.pts[11].y - b.pts[12].y) * W * 0.28;
+    if (head.v > 0.4) { g.beginPath(); g.arc(head.x * W, head.y * H, Math.max(8 * dpr, hr), 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = '#ecebf3'; g.beginPath(); g.arc(b.hand.x * W, b.hand.y * H, 7 * dpr, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
   st.ripples = st.ripples.filter(r => now - r.t < 3000);
   for (const r of st.ripples) { const a = (now - r.t) / 3000; g.strokeStyle = rgba(r.col, (1 - a) * 0.7); g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(r.x * W, r.y * H, (20 + a * 260) * dpr, 0, Math.PI * 2); g.stroke(); }
   st.motes = st.motes.filter(m => now - m.t < 2200);
   for (const m of st.motes) { const a = (now - m.t) / 2200; g.fillStyle = rgba(m.col, (1 - a) * 0.9); g.beginPath(); g.arc(m.x * W + Math.sin(m.t + a * 6) * 14 * dpr, m.y * H - a * 90 * dpr, (2.5 + 2 * (1 - a)) * dpr, 0, Math.PI * 2); g.fill(); }
-  // pose name and mood
+  // shape and mood
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillStyle = st.pose === 'flow' ? 'rgba(236,235,243,0.85)' : col;
-  g.font = `italic 400 ${Math.round(Math.min(W, H) * 0.09)}px Newsreader, Georgia, serif`;
-  g.fillText(st.pose === 'catcow' && st.third ? (st.third === 3 ? 'Cat' : 'Cow') : P.label, W / 2, H * 0.2);
+  g.fillStyle = st.shape ? col : 'rgba(236,235,243,0.85)';
+  g.font = `italic 400 ${Math.round(Math.min(W, H) * 0.08)}px Newsreader, Georgia, serif`;
+  g.fillText(st.shape ? SHAPES[k].label : 'Step into view', W / 2, H * 0.17);
   g.fillStyle = 'rgba(236,235,243,0.75)'; g.font = `500 ${13 * dpr}px Inter, sans-serif`;
-  const key = PC[rootPc(st.chordPose)];
-  g.fillText(st.mood + '  ·  ' + key + '  ·  this flow is in ' + PC[st.key], W / 2, H * 0.2 + 26 * dpr);
-  // movement meters
+  g.fillText(st.mood + '  ·  ' + PC[rootPc(st.chordShape)] + '  ·  this flow is in ' + PC[st.key], W / 2, H * 0.17 + 26 * dpr);
+  // meters
   g.textAlign = 'right';
-  [['Energy', st.E], ['Smoothness', st.S], ['Openness', st.X], ['Arch ↔ round', 0.5 + st.T / 2], ['Grounded', st.level]].forEach(([n, v], i) => {
-    const narrow = W / dpr < 640, y = (narrow ? H - 190 * dpr : 26 * dpr) + i * 26 * dpr, x1 = W - 18 * dpr, bw = (narrow ? 70 : 90) * dpr;
+  const f = st.f || {arms:0, fold:0, level:0.5};
+  [['Energy', st.E], ['Smoothness', st.S], ['Openness', st.open], ['Reach', f.arms], ['Fold', f.fold], ['Grounded', f.level]].forEach(([n, v], i) => {
+    const narrow = W / dpr < 640, y = (narrow ? H - 210 * dpr : 26 * dpr) + i * 24 * dpr, x1 = W - 18 * dpr, bw = (narrow ? 70 : 90) * dpr;
     g.fillStyle = 'rgba(236,235,243,0.6)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.fillText(n, x1 - bw - 10 * dpr, y + 4 * dpr);
     g.fillStyle = 'rgba(236,235,243,0.15)'; g.fillRect(x1 - bw, y, bw, 3 * dpr); g.fillStyle = col; g.fillRect(x1 - bw, y, bw * clamp(v, 0, 1), 3 * dpr);
   });
@@ -473,8 +451,8 @@ function draw(){
   for (const s of st.timeline) {
     const a = Math.max(s.t0, tStart), b = s.t1 ?? now; if (b < tStart) continue;
     const xa = x0 + (a - tStart) / span * tw, xb = x0 + (b - tStart) / span * tw;
-    g.fillStyle = s.pose === 'flow' ? 'rgba(236,235,243,0.18)' : rgba(POSES[s.pose].col, 0.85); g.fillRect(xa, ty, Math.max(1, xb - xa - 1), th);
-    if (s.pose !== 'flow' && xb - xa > 70 * dpr) { g.fillStyle = 'rgba(236,235,243,0.75)'; g.fillText(POSES[s.pose].label, xa + 2 * dpr, ty - 7 * dpr); }
+    g.fillStyle = rgba(SHAPES[s.shape].col, 0.85); g.fillRect(xa, ty, Math.max(1, xb - xa - 1), th);
+    if (xb - xa > 90 * dpr) { g.fillStyle = 'rgba(236,235,243,0.75)'; g.fillText(SHAPES[s.shape].label, xa + 2 * dpr, ty - 7 * dpr); }
   }
   g.textAlign = 'start';
   requestAnimationFrame(draw);
@@ -486,14 +464,12 @@ async function boot(){
   if (!ac) buildAudio();
   if (ac.state === 'suspended') await ac.resume();
   if (!running) {
-    running = true; st.startT = performance.now();
-    voicePad('prayer', 0.5); fx.d.forEach(x => x.g.gain.value *= 1);
-    setInterval(() => { motion(); score(); }, 33);
-    requestAnimationFrame(draw);
-    loadModels().then(() => requestAnimationFrame(infer));
+    running = true; voicePad('tall', 0.5);
+    setInterval(score, 33); requestAnimationFrame(draw);
+    loadTracker().then(() => requestAnimationFrame(track));
   }
 }
-// ---------- phones: play through the silent switch, wake audio on any tap ----------
+// phones: play through the silent switch, wake audio on any tap
 const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 let unlocked = false;
 function unlockAudio(){
@@ -503,12 +479,12 @@ function unlockAudio(){
 }
 ['touchend', 'click', 'pointerup'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume(); }, {passive:true}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume(); });
+
 $('start').addEventListener('click', async () => {
-  unlockAudio();
-  await boot();
+  unlockAudio(); await boot();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('No camera here. Play a recorded yoga video instead.'); return; }
   try {
-    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:960}, height:{ideal:540}}, audio:false});
     vid.srcObject = s; mirror = true; await vid.play();
   } catch (e) { status('Camera blocked. Play a recorded yoga video, or allow the camera and reload.'); }
 });
@@ -516,18 +492,18 @@ async function useVideo(file){
   if (!file) return;
   await boot();
   if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
-  vid.src = URL.createObjectURL(file); vid.loop = true; vid.muted = true; mirror = false; prevLuma = null;
+  vid.src = URL.createObjectURL(file); vid.loop = true; vid.muted = true; mirror = false; st.prev = null;
   await vid.play(); status('Listening to your video');
 }
 ['file', 'file2'].forEach(id => $(id).addEventListener('change', e => { unlockAudio(); useVideo(e.target.files[0]); }));
 $('fresh').addEventListener('click', () => {
-  newKey(); st.timeline = []; st.pose = 'flow'; st.chordPose = 'prayer';
-  if (ac) { voicePad('prayer', 1.5); bowl(nearest(st.key, 60, 72, 66), 1, 0); }
+  newKey(); st.timeline = []; st.shape = null; st.chordShape = 'tall';
+  if (ac) { voicePad('tall', 1.5); bowl(nearest(st.key, 60, 72, 66), 1, 0, 0.5, 0.5, SHAPES.tall.col); }
   status('New flow in ' + PC[st.key]);
 });
-$('sens').addEventListener('input', e => { st.sens = +e.target.value; });
 $('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
 $('space').addEventListener('input', e => { st.space = +e.target.value; setSpace(); });
+$('resp').addEventListener('input', e => { st.resp = +e.target.value; });
 window.__mix = () => ac ? {ac, out:analyser, canvas:cv} : null;
 }
 </script>
