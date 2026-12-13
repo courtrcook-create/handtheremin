@@ -156,7 +156,8 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
       <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
     <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
-    <div><h3>Dance with it</h3><p>A lead voice sings your body, rising as you move higher and opening from "oo" to "ah" left to right. Every strong move pushes the choir to a new chord and the faster you go, the harder it pulses. Go still and it settles home.</p></div>
+    <div><h3>A real song</h3><p>Everything plays in time. Your color chooses the key and a chord progression of its own, and a melody grows from a short motif over four-bar phrases, coming home at the end of each one. Harp and bass keep the shape, the choir is the bed underneath.</p></div>
+    <div><h3>Dance with it</h3><p>Move and the melody gets busier and climbs with your arms, chords change every bar instead of every two, and every sharp move adds a note on the beat. Go still and it floats in long, slow notes.</p></div>
   </div>
 </section>
 
@@ -216,13 +217,15 @@ function buildAudio(){
   ac = new (window.AudioContext || window.webkitAudioContext)();
   const master = ac.createGain(); master.gain.value = st.vol; st.master = master;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4;
-  bus = ac.createGain(); bus.gain.value = 0.16;
+  bus = ac.createGain(); bus.gain.value = 0.12;
   const verb = ac.createConvolver(); verb.buffer = impulse(6.5);
   const pre = ac.createBiquadFilter(); pre.type = 'lowpass'; pre.frequency.value = 4200;
   wet = ac.createGain(); dry = ac.createGain(); setSpace();
   const trem = ac.createGain(), tl = ac.createOscillator(), tg = ac.createGain();
   tl.frequency.value = 2; tg.gain.value = 0; tl.connect(tg); tg.connect(trem.gain); tl.start(); st.tl = tl; st.tg = tg;
-  bus.connect(trem); trem.connect(dry); trem.connect(pre); pre.connect(verb); verb.connect(wet);
+  const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 3800;
+  bus.connect(soft); soft.connect(trem); trem.connect(dry); trem.connect(pre); pre.connect(verb); verb.connect(wet);
+  const inst = ac.createGain(); inst.gain.value = 1.3; inst.connect(dry); inst.connect(pre); st.inst = inst;
   dry.connect(master); wet.connect(master); master.connect(comp);
   analyser = ac.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser); analyser.connect(ac.destination); st.mixOut = analyser;
   parts = [
@@ -321,7 +324,7 @@ function applyChord(c){
   drone.d3.frequency.setTargetAtTime(mtof(dm + 7), t, 0.8);
   st.chord = c;
   st.label = PC[c.root] + (c.q.minor ? ' minor' : c.q.name === 'open fifths' ? ' open' : ' major');
-  if (c.deg) st.label += ' · ' + ['I','vi','IV','V','ii','iii'][c.deg];
+  if (c.rn) st.label += ' · ' + c.rn;
   st.sub = c.q.name + (c.second !== null ? ' · descant in ' + PC[rootOf(c.second)] : '') + (ref.on && ref.energy > 0.08 ? ' · with ' + ref.kind : '');
 }
 function voice(){
@@ -329,46 +332,151 @@ function voice(){
   st.bloom *= 0.9;
   const songOn = ref.on && ref.energy > 0.08, sI = songOn ? ref.inf : 0, M = Math.max(st.M, ref.energy * sI * 0.8);
   const t = ac.currentTime, v = clamp((st.L - 0.1) / 0.7 * (1 - sI * 0.5) + ref.bright * sI * 0.6 + 0.3 * st.bloom + 0.45 * st.M, 0, 1);
-  if (songOn && ref.bpm > 50) { st.tl.frequency.setTargetAtTime(ref.bpm / 60 * (ref.energy > 0.55 ? 2 : 1), t, 0.2); st.tg.gain.setTargetAtTime(Math.min(0.5, Math.max(st.M * 1.8, 0.32 * ref.energy * sI)), t, 0.1); }
-  else { st.tl.frequency.setTargetAtTime(1.5 + st.M * 9, t, 0.15); st.tg.gain.setTargetAtTime(Math.min(0.5, st.M * 1.8), t, 0.1); }
+  if (!songOn) { st.tl.frequency.setTargetAtTime(MUS.bpm / 60 * 2, t, 0.3); st.tg.gain.setTargetAtTime(Math.min(0.16, st.M * 0.6), t, 0.2); }
+  else if (songOn && ref.bpm > 50) { st.tl.frequency.setTargetAtTime(ref.bpm / 60 * (ref.energy > 0.55 ? 2 : 1), t, 0.2); st.tg.gain.setTargetAtTime(Math.min(0.5, Math.max(st.M * 1.8, 0.32 * ref.energy * sI)), t, 0.1); }
+
   const shift = 0.85 + 0.35 * (source === vid ? 1 - st.mx : st.mx);
   const lerp = (a, b, x) => a + (b - a) * x;
   const F = v < 0.5 ? VOW.oo.map((f, i) => lerp(f, VOW.oh[i], v * 2)) : VOW.oh.map((f, i) => lerp(f, VOW.ah[i], (v - 0.5) * 2));
   const breath = 0.85 + 0.15 * Math.sin(t * 0.5);
-  const swell = (0.38 + 0.25 * clamp(st.S * 2, 0, 1) + 1.3 * M) * breath * (1 + 0.8 * st.bloom);
+  const swell = (0.42 + 0.2 * clamp(st.S * 2, 0, 1) + 0.55 * M) * breath * (1 + 0.35 * st.bloom);
   parts.forEach((p, k) => {
     if (k === 5) return;
     const sc = (p.female ? 1.18 : 1) * shift;
     p.fs.forEach((f, i) => { f.frequency.setTargetAtTime(F[i] * sc, t, 0.08); f.Q.value = F[i] * sc / [90, 110, 150][i]; });
-    p.lg.gain.setTargetAtTime(6 + st.M * 45, t, 0.1);
+    p.lg.gain.setTargetAtTime(7 + st.M * 14, t, 0.3);
     if (k === 4) { if (st.chord && st.chord.second !== null) p.out.gain.setTargetAtTime(0.55 * swell, t, 0.6); }
     else p.out.gain.setTargetAtTime(p.lvl * swell * (k === 3 ? 0.4 + v * 0.6 : 1), t, 0.12);
   });
-  drone.dg.gain.setTargetAtTime((0.35 + 0.4 * (1 - v)) * (0.8 + st.M * 0.6), t, 0.8);
+  drone.dg.gain.setTargetAtTime(0.18 + 0.22 * (1 - v), t, 0.8);
 }
 
 // ---------- a voice rings out on every sharp move ----------
 let live = 0;
 function accent(strength){
-  if (live > 8) return;
-  const c = st.chord, tones = c.q.tones.map(x => (c.root + x) % 12);
-  const pc = tones[st.mhue % tones.length];
-  const m = nearest(pc, 62, 88, Math.round(86 - st.my * 24));    // arms up, higher notes
-  const t = ac.currentTime, f = mtof(m);
-  const env = ac.createGain(), fl = ac.createBiquadFilter(), sg = ac.createGain();
-  const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
-  o1.type = o2.type = 'sawtooth'; o2.detune.value = 9; o3.type = 'sine';
-  [o1, o2, o3].forEach(o => o.frequency.value = f);
-  fl.type = 'bandpass'; fl.frequency.value = 900 + st.L * 1600; fl.Q.value = 2.5; sg.gain.value = 0.7;
-  o1.connect(fl); o2.connect(fl); fl.connect(env); o3.connect(sg); sg.connect(env);
-  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(0.5 + strength, t + 0.05);
-  env.gain.setTargetAtTime(0, t + 0.1, 0.45 + (1 - st.M) * 0.6);
+  if (!st.chord || !st.inst) return;
   const sx = source === vid ? 1 - st.mx : st.mx;
-  if (ac.createStereoPanner) { const pn = ac.createStereoPanner(); pn.pan.value = clamp(sx * 2 - 1, -0.9, 0.9); env.connect(pn); pn.connect(bus); } else env.connect(bus);
-  [o1, o2, o3].forEach(o => { o.start(t); o.stop(t + 3); });
-  live++; o3.onended = () => { live--; env.disconnect(); };
-  st.bloom = Math.min(1, st.bloom + 0.5 * strength); st.lastAcc = performance.now();
+  const tones = st.chord.q.tones.map(x => (st.chord.root + x) % 12);
+  const m = nearest(tones[st.mhue % tones.length], 72, 91, Math.round(90 - st.my * 18));    // arms up, higher notes
+  sing(m, Math.max(MUS.next, ac.currentTime + 0.02), 60 / MUS.bpm * 0.75, 0.45 + 0.35 * strength, (sx - 0.5) * 0.8);
+  st.bloom = Math.min(1, st.bloom + 0.3 * strength); st.lastAcc = performance.now();
   st.rings.push({x:sx, y:st.my, hue:st.mhue, t:st.lastAcc, s:strength});
+}
+
+// ---------- the song: tempo, progression, melody, harp and bass ----------
+const MUS = {bpm:72, next:0, step:-1, bar:0, ci:0, prog:null, key:null, motif:[1, -1, 2, 0], rhy:0, events:[], last:76, drive:false};
+const PROGS = {
+  M:[[[0,'M'],[7,'M'],[9,'m'],[5,'M']], [[0,'M'],[9,'m'],[5,'M'],[7,'M']], [[0,'M'],[5,'M'],[9,'m'],[7,'M']], [[0,'M'],[4,'m'],[5,'M'],[7,'M']], [[5,'M'],[7,'M'],[4,'m'],[9,'m']], [[0,'M'],[7,'M'],[5,'M'],[5,'m']]],
+  m:[[[0,'m'],[8,'M'],[3,'M'],[10,'M']], [[0,'m'],[5,'m'],[8,'M'],[7,'M']], [[0,'m'],[10,'M'],[8,'M'],[7,'M']], [[0,'m'],[3,'M'],[8,'M'],[10,'M']], [[8,'M'],[10,'M'],[0,'m'],[0,'m']], [[0,'m'],[8,'M'],[5,'m'],[7,'M']]]
+};
+const NUM = ['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+const RHY = [
+  [[[0, 8]], [[0, 4], [4, 4]], [[0, 6], [6, 2]]],                                   // still: long, floating notes
+  [[[0, 2], [2, 2], [4, 4]], [[0, 3], [3, 1], [4, 4]], [[0, 4], [4, 2], [6, 2]]],   // gentle movement
+  [[[0, 1], [1, 1], [2, 2], [4, 1], [5, 1], [6, 2]], [[0, 2], [2, 1], [3, 1], [4, 2], [6, 2]], [[0, 1], [1, 1], [2, 1], [3, 1], [4, 4]]]  // dancing
+];
+function makeChord(k, off, type){
+  const root = (k.root + off) % 12, open = k.q.name === 'open fifths';
+  const q = open ? k.q : type === 'm' ? {name:'minor', tones:st.L > 0.45 ? [0, 7, 15, 14] : [0, 7, 15, 10], minor:true}
+                       : {name:st.L > 0.6 ? 'major seventh' : 'major, add nine', tones:st.L > 0.6 ? [0, 7, 16, 11] : [0, 7, 16, 14], minor:false};
+  const rn = type === 'm' ? NUM[off].toLowerCase() : NUM[off];
+  return {...k, root, q, rn, key:k.key + '|' + off};
+}
+function scaleOf(k){ return (k.q.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(x => (k.root + x) % 12); }
+function newPhrase(){
+  const steps = [-2, -1, -1, 1, 1, 2, 3, -3, 0];
+  MUS.motif = Array.from({length:3 + Math.floor(Math.random() * 3)}, () => steps[Math.floor(Math.random() * steps.length)]);
+  MUS.rhy = Math.floor(Math.random() * 3);
+}
+function planBar(time, pos){
+  // a melody built from a motif: bars one and three state it, bar two answers, bar four comes home
+  const k = MUS.key || st.keyc, c = st.chord; if (!k || !c) return;
+  const dens = MUS.drive ? (ref.energy > 0.55 ? 2 : 1) : st.M < 0.04 ? 0 : st.M < 0.18 ? 1 : 2;
+  let pattern = pos === 3 ? [[0, 4], [4, 4]] : RHY[dens][(MUS.rhy + (pos === 1 ? 1 : 0)) % RHY[dens].length];
+  if (pos === 3 && dens === 0) pattern = [[0, 8]];
+  const sc = scaleOf(k), chordPcs = c.q.tones.map(x => (c.root + x) % 12);
+  const scaleMidis = []; for (let m = 60; m <= 91; m++) if (sc.includes(m % 12)) scaleMidis.push(m);
+  const center = st.M > 0.04 ? 76 + (0.5 - st.my) * 14 : 76;
+  let cur = MUS.last + (center - MUS.last) * 0.3;
+  MUS.events = pattern.map(([stp, len], i) => {
+    const strong = stp % 4 === 0, last = pos === 3 && i === pattern.length - 1;
+    let target = cur + (pos === 1 ? -MUS.motif[i % MUS.motif.length] : MUS.motif[i % MUS.motif.length]) * 2;
+    let m;
+    if (last) m = nearest(Math.random() < 0.6 ? c.root : chordPcs[2 % chordPcs.length], 64, 86, cur);      // resolve home
+    else if (strong) { m = null; let bd = 99; for (const pc of chordPcs) { const x = nearest(pc, 62, 88, target); if (Math.abs(x - target) < bd) { bd = Math.abs(x - target); m = x; } } }
+    else { let bd = 99; for (const x of scaleMidis) if (Math.abs(x - target) < bd) { bd = Math.abs(x - target); m = x; } }
+    if (Math.abs(m - cur) > 9) m += m > cur ? -12 : 12;
+    cur = m; return {step:stp, len, midi:m, strong};
+  });
+  MUS.last = cur;
+}
+function onBar(time){
+  MUS.bar++;
+  const pos = (MUS.bar - 1) % 4;
+  if (!MUS.drive && st.keyc) {
+    const per = st.M > 0.15 ? 1 : 2;                       // dancing moves the harmony along faster
+    if ((MUS.bar - 1) % per === 0) {
+      if (MUS.ci % 4 === 0) {                              // phrase start: take on any new color key
+        if (!MUS.key || MUS.key.key !== st.keyc.key) { MUS.key = st.keyc; MUS.prog = PROGS[MUS.key.q.minor ? 'm' : 'M'][MUS.key.bin % 6]; }
+        newPhrase();
+      }
+      const [off, type] = MUS.prog[MUS.ci % 4]; MUS.ci++;
+      applyChord(makeChord(MUS.key, off, type));
+    }
+  }
+  if (pos === 0) MUS.bpm = Math.round(64 + st.L * 16 + (MUS.drive && ref.bpm ? 0 : 0));
+  planBar(time, pos);
+}
+function bell(m, time, vel, pan){
+  // the melody voice: a soft sung tone with a breath of vibrato that blooms in
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), gg = ac.createGain(), g2 = ac.createGain();
+  const vib = ac.createOscillator(), vg = ac.createGain();
+  o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 2; g2.gain.value = 0.12;
+  vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, time); vg.gain.linearRampToValueAtTime(10, time + 0.5); vib.connect(vg); vg.connect(o.detune); vg.connect(o2.detune);
+  f.type = 'lowpass'; f.frequency.value = 2600;
+  gg.gain.setValueAtTime(0, time); gg.gain.linearRampToValueAtTime(vel * 0.22, time + 0.05); gg.gain.setTargetAtTime(vel * 0.15, time + 0.1, 0.3);
+  return {o, o2, vib, gg, f, g2, pan};
+}
+function sing(m, time, dur, vel, pan){
+  const v = bell(m, time, vel, pan);
+  v.gg.gain.setTargetAtTime(0, time + dur, 0.35);
+  v.o.connect(v.f); v.o2.connect(v.g2); v.g2.connect(v.f); v.f.connect(v.gg);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; v.gg.connect(p); p.connect(st.inst); } else v.gg.connect(st.inst);
+  [v.o, v.o2, v.vib].forEach(n => { n.start(time); n.stop(time + dur + 2.5); });
+}
+function harp(m, time, vel){
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), gg = ac.createGain(), g2 = ac.createGain();
+  o.type = 'sine'; o2.type = 'sine'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 3; g2.gain.value = 0.08;
+  gg.gain.setValueAtTime(0, time); gg.gain.linearRampToValueAtTime(vel * 0.07, time + 0.004); gg.gain.setTargetAtTime(0, time + 0.01, 0.45);
+  o.connect(gg); o2.connect(g2); g2.connect(gg); gg.connect(st.inst); o.start(time); o2.start(time); o.stop(time + 2.5); o2.stop(time + 2.5);
+}
+function bass(m, time, vel, dur){
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), gg = ac.createGain(), g2 = ac.createGain();
+  o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 2; g2.gain.value = 0.15;
+  gg.gain.setValueAtTime(0, time); gg.gain.linearRampToValueAtTime(vel * 0.3, time + 0.03); gg.gain.setTargetAtTime(0, time + dur * 0.8, 0.4);
+  o.connect(gg); o2.connect(g2); g2.connect(gg); gg.connect(st.inst); o.start(time); o2.start(time); o.stop(time + dur + 2); o2.stop(time + dur + 2);
+}
+function tickStep(time){
+  const s = ((MUS.step % 8) + 8) % 8, stepDur = 60 / MUS.bpm / 2;
+  if (s === 0) onBar(time);
+  const c = st.chord; if (!c || !st.inst) return;
+  const energy = MUS.drive ? ref.energy : st.M, sx = source === vid ? 1 - st.mx : st.mx;
+  if (s === 0 || (s === 4 && energy > 0.12)) bass(nearest(c.root, 36, 47, 41), time, s === 0 ? 0.9 : 0.6, stepDur * 4);
+  // harp: broken chords, a quiet shimmer that grows with color and light
+  const harpLvl = 0.35 + 0.4 * clamp(st.S * 2, 0, 1) + 0.25 * st.L;
+  if (energy > 0.08 || s % 2 === 0) {
+    const pcs = c.q.tones.map(x => (c.root + x) % 12), arp = [];
+    for (let m = 60; m <= 86; m++) if (pcs.includes(m % 12)) arp.push(m);
+    const i = MUS.bar % 2 ? s : 7 - s;
+    harp(arp[Math.floor(i / 8 * arp.length) % arp.length], time, harpLvl * (s === 0 ? 1 : 0.7));
+  }
+  for (const e of MUS.events) if (e.step === s) sing(e.midi, time, e.len * stepDur, (e.strong ? 0.85 : 0.7) * (0.75 + 0.5 * energy), (sx - 0.5) * 0.6);
+}
+function scheduler(){
+  if (!ac || !st.keyc) return;
+  const ahead = ac.currentTime + 0.15;
+  if (MUS.next < ac.currentTime) MUS.next = ac.currentTime + 0.05;
+  while (MUS.next < ahead) { MUS.step++; tickStep(MUS.next); MUS.next += 60 / MUS.bpm / 2; }
 }
 
 // ---------- seeing ----------
@@ -426,16 +534,18 @@ function harmony(Mraw){
     if (ref.beat) { ref.beat = 0; st.bloom = Math.min(1, st.bloom + 0.35 * ref.energy * ref.inf); }
   }
   if (st.chord && Mraw > 0.05 && Mraw - st.Mslow > 0.07 && now - st.lastAcc > 150) accent(clamp((Mraw - st.Mslow) * 5, 0.2, 1));
-  if (!st.keyc) setKey(c);
-  else if (c.key !== st.keyc.key) {
+  MUS.drive = drive;
+  if (drive) {                                         // a song is steering: follow its chords directly
+    if (!st.chord || c.key !== st.chord.key) {
+      if (!st.pending || st.pending.key !== c.key) { st.pending = c; st.pendingT = now; }
+      else if (now - st.pendingT > 220) { applyChord(c); st.pending = null; }
+    }
+    st.keyc = c;
+  } else if (!st.keyc) st.keyc = c;
+  else if (c.key !== st.keyc.key) {                    // a new color waits, then becomes the key at the next phrase
     if (!st.pending || st.pending.key !== c.key) { st.pending = c; st.pendingT = now; }
-    else if (now - st.pendingT > (drive ? 220 : st.hold * 1000 * (1 - 0.75 * st.M))) { setKey(c); st.pending = null; }
+    else if (now - st.pendingT > st.hold * 1000) { st.keyc = c; st.pending = null; }
   } else st.pending = null;
-  // every strong move pushes the choir to the next chord in the key
-  if (!drive && st.M > 0.1 && Mraw - st.Mslow > 0.09 && now - st.lastProg > 200 + st.hold * 350) {
-    st.degree = (st.degree + 1 + (Math.random() < 0.35 ? 1 : 0)) % 6; applyChord(chordFor(st.keyc, st.degree)); st.lastProg = now;
-  } else if (st.degree && st.M < 0.03 && now - st.lastProg > 2500) { st.degree = 0; applyChord(chordFor(st.keyc, 0)); st.lastProg = now; }
-  lead();
   voice();
   songLayers(now);
 }
@@ -715,7 +825,7 @@ function draw(){
 
 // ---------- start ----------
 let loopOn = false;
-function loop(){ if (loopOn) return; loopOn = true; setInterval(analyse, 40); requestAnimationFrame(draw); }
+function loop(){ if (loopOn) return; loopOn = true; setInterval(analyse, 40); setInterval(scheduler, 25); requestAnimationFrame(draw); }
 async function begin(){
   $('gate').hidden = true;
   buildAudio(); if (ac.state === 'suspended') await ac.resume();
