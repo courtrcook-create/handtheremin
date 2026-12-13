@@ -82,6 +82,8 @@ input[type=range]{accent-color:var(--peach);width:160px;min-height:44px}
   <label class="btn">Play a video<input type="file" id="file2" accept="video/*"></label>
 </section>
 
+<div id="recpanel" data-app="Flow sound"></div>
+
 <style>
 .poses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden;margin-top:22px}
 .poses div{background:var(--bg);padding:16px 18px}
@@ -526,7 +528,9 @@ $('fresh').addEventListener('click', () => {
 $('sens').addEventListener('input', e => { st.sens = +e.target.value; });
 $('vol').addEventListener('input', e => { st.vol = +e.target.value; if (master) master.gain.setTargetAtTime(st.vol, ac.currentTime, 0.05); });
 $('space').addEventListener('input', e => { st.space = +e.target.value; setSpace(); });
+window.__mix = () => ac ? {ac, out:analyser, canvas:cv} : null;
 }
 </script>
+<script src="../rec.js"></script>
 </body>
 </html>

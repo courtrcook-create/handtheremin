@@ -86,6 +86,8 @@ input[type=text]{background:var(--panel);border:1px solid var(--rule);border-rad
   <label class="btn">Play a cat video<input type="file" id="file2" accept="video/*"></label>
 </section>
 
+<div id="recpanel" data-app="Catmosphere"></div>
+
 <style>
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding-top:22px}
 .how div{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px 20px}
@@ -495,7 +497,9 @@ $('ratbtn').addEventListener('click', e => { st.rat = !st.rat; e.currentTarget.s
 $('full').addEventListener('click', () => { const b = $('box'); try { (b.requestFullscreen || b.webkitRequestFullscreen).call(b); } catch (e) {} });
 try { const n = localStorage.getItem('catName'); if (n) $('name').value = n; } catch (e) {}
 $('name').addEventListener('input', e => { try { localStorage.setItem('catName', e.target.value); } catch (er) {} });
+window.__mix = () => ac ? {ac, out:analyser, canvas:cv} : null;
 }
 </script>
+<script src="../rec.js"></script>
 </body>
 </html>
