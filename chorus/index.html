@@ -98,6 +98,8 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--rule);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--dim)}
 .chip b{color:var(--ink);font-weight:600}
+.extra summary{cursor:pointer;font-size:16px;color:var(--dim);min-height:44px;display:flex;align-items:center}
+.extra[open] summary{color:var(--ink)}
 #yt{width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:12px;display:none}
 </style>
 <style>
@@ -115,7 +117,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
 </style>
 <section class="wrap" aria-labelledby="rech"><div class="recp">
   <div><h2 id="rech">Record a take</h2>
-  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Press record, perform, press stop. Each take keeps the video of the window with the choir's sound, and you can save it as a video or as an MP3. Name your takes as you go to build your collection. Takes live on this page until you close it, so save the ones you love.</p></div>
+  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Press record, move and play with color and light, press stop. It records the window and the choir your camera creates. No microphone is used. Save each take as a video or an MP3. Name your takes as you go to build your collection. Takes live on this page until you close it, so save the ones you love.</p></div>
   <div class="row">
     <button class="recbtn" id="rec" aria-pressed="false">Record</button>
     <label class="chk"><input type="checkbox" id="withsong"> Include the song I'm listening to</label>
@@ -123,8 +125,9 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
   <div class="takes" id="takes"></div>
 </div></section>
 
-<section class="wrap" aria-labelledby="infh"><div class="inf">
-  <div><h2 id="infh">Sing like a song</h2>
+<section class="wrap"><details class="inf extra">
+  <summary>Optional extra: let a song steer the choir</summary>
+  <div><h2 id="infh" style="font-size:28px">Sing like a song</h2>
   <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Give the choir something to listen to and it takes on that song's key, chords, tempo, energy and texture. A bright synth track adds an airy arpeggio on the beat. A loud, distorted one adds a gritty power-chord layer. A song file is the most accurate. A YouTube link plays here while the microphone listens, so use speakers rather than headphones. You can also just talk, sing or hum.</p></div>
   <div class="row"><input type="url" id="ytu" placeholder="Paste a YouTube link" aria-label="YouTube link"><button class="photo" id="ytgo">Play and listen</button></div>
   <iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>
@@ -137,7 +140,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
   </div>
   <div class="chips" id="chips"><span class="chip">Not listening yet</span></div>
   <audio id="songel" playsinline></audio>
-</div></section>
+</details></section>
 
 <style>
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden;margin-top:22px}
