@@ -80,6 +80,7 @@ header a{color:var(--ink)}
 .controls{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:end;padding-block:18px 6px}
 .ctl{display:grid;gap:6px;font-size:13px;color:var(--dim)}
 input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
+.photo[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .photo{border:1px solid var(--rule);background:var(--panel);border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;cursor:pointer;font-size:15px}
 .photo input{display:none}
 </style>
@@ -88,6 +89,8 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
   <label class="ctl">Cathedral<input id="space" type="range" min="0" max="1" step="0.01" value="0.6"></label>
   <label class="ctl">Patience<input id="hold" type="range" min="0.1" max="3" step="0.1" value="0.6"></label>
   <label class="photo">Sing a photo<input type="file" id="photo2" accept="image/*"></label>
+  <button class="photo" id="pianobtn" aria-pressed="false">Air piano</button>
+  <button class="photo" id="marabtn" aria-pressed="false">Air maracas</button>
 </section>
 
 <style>
@@ -156,6 +159,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
       <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
     <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
+    <div><h3>Play along with your hands</h3><p>Turn on Air piano and a keyboard appears along the bottom. Bring a hand down into the keys to strike a note and lift it to let go, or slide along for a run. Every key is in the song's key, so you cannot play a wrong note. Turn on Air maracas and shake your hands, deeper on the left and brighter on the right. Roboflow tracks your hands and ignores your face.</p></div>
     <div><h3>Every color is a band</h3><p>Red is Fire, fast with plucked strings and a heartbeat. Orange is Warmth, swinging marimba and shaker. Yellow is Sun, bright celesta sparkles. Green is Garden, a lilting kalimba and woodblock. Blue is Ocean, slow rolling harp, waves and rain. Purple is Dream, glassy echoing notes. Grey is Stone, plain and still. A second color adds its own background sounds.</p></div>
     <div><h3>A real song</h3><p>Everything plays in time. Your color chooses the key and a chord progression of its own, and a melody grows from a short motif over four-bar phrases, coming home at the end of each one. Harp and bass keep the shape, the choir is the bed underneath.</p></div>
     <div><h3>Dance with it</h3><p>Move and the melody gets busier and climbs with your arms, chords change every bar instead of every two, and every sharp move adds a note on the beat. Go still and it floats in long, slow notes.</p></div>
@@ -532,6 +536,132 @@ function bass(m, time, vel, dur){
   const g = ac.createGain(); tone('sine', mtof(m), time, dur + 2, g, 1); tone('triangle', mtof(m) * 2, time, dur + 2, g, 0.15);
   g.gain.setValueAtTime(0, time); g.gain.linearRampToValueAtTime(vel * 0.3, time + 0.03); g.gain.setTargetAtTime(0, time + dur * 0.8, 0.4); out(g, 0, 0);
 }
+// ---------- playing with your hands: air piano and air maracas (Roboflow hand tracking) ----------
+const RF_KEY = 'rf_3bc6TddUqWP6dwLkBVFRXpsT0Xl1';   // Roboflow publishable key (browser-safe)
+const KEYTOP = 0.68;
+const HANDS = {piano:false, maracas:false, engine:null, wids:[], faceW:null, busy:false, tracks:[], faces:[], faceT:0, tick:0, flash:{}, shakes:[], running:false};
+function loadInfer(){ return window.inferencejs ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/inferencejs@1.3.0/dist/inference.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+async function handsOn(){
+  if (source !== vid || !vid.srcObject) { status('Playing with your hands needs the camera. Press Begin first.'); return false; }
+  if (HANDS.running) return true;
+  HANDS.running = true; status('Loading Roboflow hand tracking…');
+  try {
+    await loadInfer();
+    HANDS.engine = HANDS.engine || new inferencejs.InferenceEngine();
+    for (const [n, v] of [['my-first-project-b5t5u', 1], ['hand-gesture-ng7xi', 4]]) { try { HANDS.wids.push(await HANDS.engine.startWorker(n, v, RF_KEY, [{scoreThreshold:0.1, maxNumBoxes:6}])); } catch (e) { console.error(e); } }
+    try { HANDS.faceW = await HANDS.engine.startWorker('face-detection-v7jou', 1, RF_KEY, [{scoreThreshold:0.35, maxNumBoxes:3}]); } catch (e) {}
+  } catch (e) { console.error(e); }
+  status(HANDS.wids.length ? 'Hands ready. ' + (HANDS.piano ? 'Bring a hand down into the keys to play. ' : '') + (HANDS.maracas ? 'Shake your hands for maracas.' : '') : 'Hand tracking could not load.');
+  requestAnimationFrame(handsLoop); return true;
+}
+function toStage(p){
+  // the stage shows the camera cropped to fill and mirrored, so map the box the same way
+  const sw = vid.videoWidth, sh = vid.videoHeight, sc = Math.max(64 / sw, 36 / sh), ox = (64 - sw * sc) / 2, oy = (36 - sh * sc) / 2;
+  return {x:1 - (p.bbox.x * sc + ox) / 64, y:(p.bbox.y * sc + oy) / 36, w:p.bbox.width * sc / 64, h:p.bbox.height * sc / 36, c:p.confidence};
+}
+async function handsLoop(){
+  if (!HANDS.piano && !HANDS.maracas) { HANDS.tracks.forEach(releaseKey); HANDS.tracks = []; HANDS.running = false; return; }
+  if (!HANDS.busy && HANDS.wids.length && vid.readyState >= 2) {
+    HANDS.busy = true;
+    try {
+      const useFace = HANDS.faceW && HANDS.tick++ % 3 === 0;
+      const jobs = HANDS.wids.map(async w => HANDS.engine.infer(w, await createImageBitmap(vid)));
+      if (useFace) jobs.push((async () => HANDS.engine.infer(HANDS.faceW, await createImageBitmap(vid)))());
+      const res = await Promise.all(jobs), now = performance.now();
+      if (useFace) { HANDS.faces = (res.pop() || []).filter(p => p.bbox).map(toStage); HANDS.faceT = now; }
+      const faces = now - HANDS.faceT < 800 ? HANDS.faces : [];
+      const dets = res.flat().filter(p => p && p.bbox && p.confidence > 0.3).map(toStage)
+        .filter(d => !faces.some(f => Math.abs(d.x - f.x) < f.w * 0.6 && Math.abs(d.y - f.y) < f.h * 0.6))
+        .sort((a, b) => b.c - a.c);
+      const keep = []; for (const d of dets) if (!keep.some(k => Math.hypot(k.x - d.x, k.y - d.y) < 0.07)) keep.push(d);
+      handTrack(keep.slice(0, 2), now);
+    } catch (e) { console.warn(e); }
+    HANDS.busy = false;
+  }
+  requestAnimationFrame(handsLoop);
+}
+function handTrack(dets, now){
+  const next = [];
+  for (const d of dets) {
+    let best = null, bd = 0.18;
+    for (const t of HANDS.tracks) { const dd = Math.hypot(t.x - d.x, t.y - d.y); if (dd < bd && !next.includes(t)) { bd = dd; best = t; } }
+    if (best) {
+      const dt = Math.max(0.016, (now - best.t) / 1000), vx = (d.x - best.x) / dt, vy = (d.y - best.y) / dt;
+      best.vx = best.vx * 0.4 + vx * 0.6; best.vy = best.vy * 0.4 + vy * 0.6;
+      best.x += (d.x - best.x) * 0.75; best.y += (d.y - best.y) * 0.75; best.t = now; next.push(best);
+    } else next.push({x:d.x, y:d.y, vx:0, vy:0, t:now, key:null, note:null, lastShake:0, dir:0});
+  }
+  for (const t of HANDS.tracks) if (!next.includes(t)) { if (now - t.t > 300) releaseKey(t); else next.push(t); }
+  HANDS.tracks = next;
+  for (const t of HANDS.tracks) { if (HANDS.piano) pianoKey(t); if (HANDS.maracas) maraca(t, now); }
+}
+function pianoKeys(){
+  const k = MUS.key || st.keyc; if (!k) return [];
+  const sc = scaleOf(k), ks = []; for (let m = 60; m <= 84; m++) if (sc.includes(m % 12)) ks.push(m);
+  return ks;
+}
+function pianoKey(t){
+  const ks = pianoKeys(); if (!ks.length || !ac) return;
+  const idx = clamp(Math.floor(t.x * ks.length), 0, ks.length - 1);
+  if (t.y > KEYTOP + 0.02 && t.key !== idx) {
+    const slide = t.key !== null; releaseKey(t);
+    t.key = idx; t.note = piano(ks[idx], clamp(0.45 + Math.max(0, t.vy) * 0.5, 0.35, 1) * (slide ? 0.7 : 1), (t.x - 0.5) * 0.8);
+    HANDS.flash[idx] = performance.now();
+  } else if (t.y < KEYTOP - 0.05 && t.key !== null) releaseKey(t);
+}
+function releaseKey(t){ if (t.note && ac) t.note.gain.setTargetAtTime(0, ac.currentTime, 0.2); t.note = null; t.key = null; }
+function piano(m, vel, pan){
+  const t = ac.currentTime, g = ac.createGain(), f = mtof(m), dec = Math.max(0.8, 2.8 - (m - 48) * 0.04);
+  [[1, 1, 1], [2.002, 0.5, 0.6], [3.005, 0.25, 0.4], [4.01, 0.12, 0.28], [5.02, 0.06, 0.18]].forEach(([r, a, dk]) => {
+    const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = f * r;
+    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(a, t + 0.003); og.gain.setTargetAtTime(0, t + 0.01, dec * dk);
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + 8);
+  });
+  g.gain.value = vel * 0.17; noiseHit(t, 'bandpass', 2600, 1, 0.015 * vel, 0.012, pan, 0.05);
+  out(g, pan, 0.1); return g;
+}
+function maraca(t, now){
+  // a shake is a quick change of direction: each one rattles the seeds
+  const sp = Math.hypot(t.vx, t.vy); if (sp < 0.5) return;
+  const dir = Math.abs(t.vy) > Math.abs(t.vx) ? Math.sign(t.vy) : Math.sign(t.vx) * 2;
+  if (t.dir && dir !== t.dir && now - t.lastShake > 85) {
+    t.lastShake = now; const vel = clamp(sp / 4, 0.25, 1), left = t.x < 0.5, tt = ac.currentTime;
+    for (let k = 0; k < 4; k++) noiseHit(tt + k * 0.009 + Math.random() * 0.004, 'bandpass', (left ? 4200 : 6200) + Math.random() * 800, 2.5, 0.07 * vel * (k ? 0.5 : 1), 0.02, (t.x - 0.5) * 1.2, 0.08);
+    HANDS.shakes.push({x:t.x, y:t.y, t:now, left});
+  }
+  t.dir = dir;
+}
+function drawHands(now){
+  if (HANDS.piano) {
+    const ks = pianoKeys(), n = ks.length, y0 = KEYTOP * H, h = H * 0.2, kw = W / Math.max(1, n), col = MUS.fams ? HUES[(MUS.key || st.keyc || {bin:0}).bin] : '#f1ede6';
+    g.strokeStyle = 'rgba(241,237,230,0.35)'; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, y0); g.lineTo(W, y0); g.stroke();
+    g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.textAlign = 'center';
+    ks.forEach((m, i) => {
+      const held = HANDS.tracks.some(t => t.key === i), fl = HANDS.flash[i] ? clamp(1 - (now - HANDS.flash[i]) / 600, 0, 1) : 0;
+      g.fillStyle = held ? col : `rgba(241,237,230,${0.06 + 0.25 * fl})`;
+      g.fillRect(i * kw + 2 * dpr, y0 + 6 * dpr, kw - 4 * dpr, h);
+      g.fillStyle = held ? '#0e0d10' : 'rgba(241,237,230,0.55)'; g.fillText(PC[m % 12], i * kw + kw / 2, y0 + h - 4 * dpr);
+    });
+    g.textAlign = 'start';
+  }
+  HANDS.shakes = HANDS.shakes.filter(s => now - s.t < 500);
+  for (const s of HANDS.shakes) { const a = (now - s.t) / 500; g.strokeStyle = `rgba(241,237,230,${(1 - a) * 0.7})`; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(s.x * W, s.y * H, (14 + a * 40) * dpr, 0, Math.PI * 2); g.stroke(); }
+  for (const t of HANDS.tracks) {
+    const x = t.x * W, y = t.y * H;
+    if (HANDS.maracas) {
+      const ang = Math.sin(now / 60) * clamp(Math.hypot(t.vx, t.vy) / 6, 0, 0.5);
+      g.save(); g.translate(x, y); g.rotate(ang + (t.x < 0.5 ? -0.3 : 0.3));
+      g.fillStyle = t.x < 0.5 ? '#e8913f' : '#e9c94d'; g.beginPath(); g.ellipse(0, -14 * dpr, 11 * dpr, 15 * dpr, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f1ede6'; g.fillRect(-2.5 * dpr, 0, 5 * dpr, 20 * dpr); g.restore();
+    } else { g.fillStyle = 'rgba(241,237,230,0.9)'; g.beginPath(); g.arc(x, y, 7 * dpr, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(241,237,230,0.5)'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(x, y, 14 * dpr, 0, Math.PI * 2); g.stroke(); }
+  }
+}
+['pianobtn', 'marabtn'].forEach(id => $(id).addEventListener('click', async e => {
+  const b = e.currentTarget, key = id === 'pianobtn' ? 'piano' : 'maracas';
+  HANDS[key] = !HANDS[key]; b.setAttribute('aria-pressed', HANDS[key]);
+  if (HANDS[key] && !(await handsOn())) { HANDS[key] = false; b.setAttribute('aria-pressed', 'false'); }
+}));
+
 function scheduler(){
   if (!ac || !st.keyc) return;
   const ahead = ac.currentTime + 0.15;
@@ -838,7 +968,7 @@ function draw(){
   if (source) { g.imageSmoothingQuality = 'high'; g.save(); if (source === vid) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(tiny, 0, 0, W, H); g.restore(); }
   const thumb = source && source !== vid && st.win ? st.win : null;
   g.fillStyle = 'rgba(14,13,16,0.6)'; g.fillRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36, ri = R * 0.36;
+  const kb = HANDS.piano, cx = W / 2, cy = kb ? H * 0.36 : H / 2, R = Math.min(W, H) * (kb ? 0.25 : 0.36), ri = R * 0.36;
   const mx = Math.max(...st.hist, 0.0001);
   for (let i = 0; i < 12; i++) {
     const a0 = (i * 30 - 90 - 15) * Math.PI / 180, a1 = a0 + Math.PI / 6, w = st.hist[i] / mx, lead = st.top.includes(i);
@@ -873,6 +1003,7 @@ function draw(){
   g.fillText(st.sub, cx, cy + R + 26 * dpr);
   if (MUS.fams) { g.fillStyle = 'rgba(241,237,230,0.95)'; g.font = `italic 500 ${Math.round(18 * dpr)}px "Cormorant Garamond", Georgia, serif`;
     g.fillText(MUS.fams.map(x => FAM[x.f].label).join(' with ') + ' · ' + Math.round(MUS.bpm) + ' bpm', cx, cy - R - 16 * dpr); }
+  drawHands(performance.now());
   // light meter and color swatches, bottom corners
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const bx = 18 * dpr, by = H - 22 * dpr, bw = Math.min(160 * dpr, W * 0.22);
