@@ -83,11 +83,14 @@ input[type=range]{accent-color:var(--coral);width:160px;min-height:44px}
   </div>
   <label class="ctl">Hand tracking
     <select id="model">
-      <option value="egohands-public/9+hand-gesture-ng7xi/4">Both Roboflow models</option>
+      <option value="my-first-project-b5t5u/1+hand-gesture-ng7xi/4">Front-facing hands (best)</option>
+      <option value="my-first-project-b5t5u/1+hand-gesture-ng7xi/4+egohands-public/9">All three hand models</option>
+      <option value="my-first-project-b5t5u/1">Sign-language hands only</option>
       <option value="egohands-public/9">EgoHands only</option>
       <option value="hand-gesture-ng7xi/4">Open palm only</option>
     </select>
   </label>
+  <label class="ctl" style="grid-auto-flow:column;align-items:center;gap:8px;min-height:44px;align-self:end"><input type="checkbox" id="noface" checked style="width:18px;height:18px;accent-color:var(--coral)">Ignore my face</label>
   <label class="ctl">Sensitivity<input id="sens" type="range" min="0" max="1" step="0.05" value="0.75"></label>
   <label class="ctl">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
 </section>
@@ -154,7 +157,8 @@ const q = new URLSearchParams(location.search);
 if (q.get('model')) { const o = document.createElement('option'); o.value = q.get('model'); o.textContent = 'Custom: ' + q.get('model'); $('model').prepend(o); $('model').value = q.get('model'); }
 
 let ac, master, analyser, voices = [], engine, wids = [], seenAt = 0, W = 0, H = 0, dpr = 1;
-let tracks = [], nextId = 1, lastBoxes = [];
+let tracks = [], nextId = 1, lastBoxes = [], faceW = null, faces = [], faceT = 0, faceTick = 0;
+const FACE = ['face-detection-v7jou', 1];
 const pointers = new Map();
 const startConf = () => 0.55 - 0.45 * st.sens;      // confidence needed to start a new hand
 const keepConf = () => startConf() * 0.5;           // a tracked hand stays alive down to half that
@@ -298,6 +302,7 @@ async function loadModel(){
         : await engine.startWorkerByModelId(id, KEY, opts));
     } catch (e) { console.error('Model failed', id, e); }
   }));
+  if (!faceW) { try { faceW = await engine.startWorker(FACE[0], FACE[1], KEY, [{scoreThreshold:0.35, maxNumBoxes:3}]); } catch (e) { console.error('Face model failed', e); } }
   clearInterval(tick); seenAt = performance.now();
   status(wids.length ? '<b>Ready.</b> Raise an open hand.' : 'Hand tracking failed to load. Drag on the stage to play.');
 }
@@ -306,9 +311,16 @@ async function inferLoop(){
   if (wids.length && !busy && vid.readyState >= 2) {
     busy = true;
     try {
-      const res = await Promise.all(wids.map(async w => engine.infer(w, await createImageBitmap(vid))));
+      const useFace = faceW && $('noface').checked && faceTick++ % 3 === 0;   // faces move slowly, check every third frame
+      const jobs = wids.map(async w => engine.infer(w, await createImageBitmap(vid)));
+      if (useFace) jobs.push((async () => engine.infer(faceW, await createImageBitmap(vid)))());
+      const res = await Promise.all(jobs);
       const now = performance.now();
-      const dets = merge(res.flat().filter(p => p && p.bbox).map(toDet));
+      if (useFace) { faces = (res.pop() || []).filter(p => p.bbox).map(toDet); faceT = now; }
+      const face = $('noface').checked && now - faceT < 800 ? faces : [];
+      // anything sitting on a face is the face, not a hand
+      const onFace = d => face.some(f => iou(f, d) > 0.2 || (Math.abs(d.x - f.x) < f.w * 0.55 && Math.abs(d.y - f.y) < f.h * 0.55));
+      const dets = merge(res.flat().filter(p => p && p.bbox).map(toDet)).filter(d => !onFace(d));
       lastBoxes = dets.filter(d => d.conf >= keepConf());
       updateTracks(dets, now);
       frames++; if (tracks.length) seenAt = now;
@@ -341,8 +353,14 @@ function hands(now){
 }
 function assign(hs){
   const out = [null, null];
+  if (st.mode === 'solo') {
+    // one player, two hands anywhere: the right hand sings Aria, the left hand Reed
+    const two = hs.slice().sort((a, b) => b.p - a.p).slice(0, 2).sort((a, b) => b.x - a.x);
+    two.forEach((h, i) => { out[two.length === 1 ? 0 : i] = {...h, zx:Math.abs(h.x - 0.5) * 2, ny:h.y}; });
+    return out;
+  }
   for (const h of hs) {
-    if (st.mode === 'solo') { if (!out[0] || h.p > out[0].p) out[0] = {...h, zx:Math.abs(h.x - 0.5) * 2, ny:h.y}; continue; }
+    if (st.mode === 'solo') continue;
     const z = h.x < 0.5 ? 0 : 1, zx = z === 0 ? 1 - h.x * 2 : (h.x - 0.5) * 2;
     if (!out[z] || h.p > out[z].p) out[z] = {...h, zx:clamp(zx, 0, 1), ny:h.y};
   }
@@ -389,13 +407,19 @@ function draw(){
   } else rails(0, W, 0, VOICES[0].color);
 
   for (const b of lastBoxes) brackets(b);
+  if ($('noface').checked && performance.now() - faceT < 800) for (const f of faces) {
+    g.save(); g.setLineDash([3 * dpr, 5 * dpr]); g.strokeStyle = 'rgba(238,243,239,0.3)'; g.lineWidth = dpr;
+    g.beginPath(); g.ellipse(f.x * W, f.y * H, f.w * W * 0.55, f.h * H * 0.6, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    g.fillStyle = 'rgba(238,243,239,0.45)'; g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.textAlign = 'center';
+    g.fillText('face ignored', f.x * W, f.y * H + f.h * H * 0.6 + 14 * dpr); g.textAlign = 'start';
+  }
 
   // slowly relax the reach range so it re-learns if the player moves
   reach.lo = Math.min(reach.lo + 0.00025, 0.2); reach.hi = Math.max(reach.hi - 0.00025, 0.24);
 
   if (ac) {
     const a = assign(hands(now));
-    voices.forEach((v, i) => { if (a[i] && !(st.mode === 'solo' && i === 1)) play(v, i, a[i]); else hush(v); });
+    voices.forEach((v, i) => { if (a[i]) play(v, i, a[i]); else hush(v); });
   }
   voices.forEach((v, i) => {
     if (!v.on) return;
