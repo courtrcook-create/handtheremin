@@ -77,6 +77,10 @@ header a{color:var(--ink)}
     <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><ellipse cx="13" cy="11" rx="7" ry="9" fill="#e8913f"/><path d="M13 20v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="11" rx="7" ry="9" fill="#e9c94d"/><path d="M28 20v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
     <span><b>Air maracas</b><small>Shake your hands</small></span><span class="sw"></span>
   </button>
+  <button class="tool" id="motionbtn" aria-pressed="false">
+    <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><path d="M4 24c6-14 12 4 18-8s10-6 14-10" fill="none" stroke="#46b3a4" stroke-width="3" stroke-linecap="round"/><path d="M4 28c6-10 12 2 18-6s10-4 14-7" fill="none" stroke="#c9a6f2" stroke-width="2" stroke-linecap="round" opacity=".8"/><circle cx="36" cy="6" r="3" fill="#f1ede6"/></svg>
+    <span><b>Motion</b><small>Flow, march, dance or wave</small></span><span class="sw"></span>
+  </button>
   <button class="tool" id="drumbtn" aria-pressed="false">
     <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><ellipse cx="20" cy="10" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10v12c0 3 7 6 15 6s15-3 15-6V10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3l7 6M32 3l-7 6" stroke="#e0574a" stroke-width="2.5" stroke-linecap="round"/></svg>
     <span><b>Body drums</b><small>Stomp, clap, nod and swing</small></span><span class="sw"></span>
@@ -195,6 +199,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
       <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
     <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
+    <div><h3>Motion</h3><p>Turn on Motion and the way you move steers the whole song. Flowing like yoga slows it down into long, washing notes with waves and shimmer. Marching locks the tempo to your steps. Dancing speeds it up and brings shakers and sparkles. Standing still lets it breathe. Your hands also get their own voices that sing as they move, higher when they're higher, louder when they're faster, so you can play melodies just by waving. Reaching up lifts the melody, crouching low deepens it, spreading your arms opens the echo and leaning sends the sound to that side.</p></div>
     <div><h3>Body drums</h3><p>Turn on Body drums and your body becomes a drum kit. Stomp for a kick, jump and land for a crash, lift a knee for a tom, clap for a clap, nod for a hi-hat and sway your hips for a shaker. Swinging your arms moves air, louder the faster you swing and brighter the higher you reach. Hits snap onto the beat when they land close to it. Stand back so your feet are in view.</p></div>
     <div><h3>Emotion</h3><p>Turn on Emotion and it reads the feeling in your movement, and your face when it can see it. Sharp, forceful moves turn angry and heavy. Bouncy, open moves and a smile turn happy and bright. Slow, closed-in moves with your head down turn sad and spacious. Slow and smooth is calm. Small, jittery moves turn anxious and trembling.</p></div>
     <div><h3>Play along with your hands</h3><p>Turn on Air piano and a keyboard appears along the bottom. Hold your hands up like you are at a piano and tap your fingers down. Each fingertip plays the key below it, so you can play chords with both hands. Every key is in the song’s key, so there are no wrong notes. Turn on Air maracas and shake your hands, deeper on the left and brighter on the right.</p></div>
@@ -383,7 +388,8 @@ function voice(){
   if (!songOn && emV === 'anxious') { st.tl.frequency.setTargetAtTime(9, t, 0.3); st.tg.gain.setTargetAtTime(0.28, t, 0.2); }
   else if (!songOn && emV === 'angry') { st.tl.frequency.setTargetAtTime(MUS.bpm / 60 * 4, t, 0.3); st.tg.gain.setTargetAtTime(0.22, t, 0.2); }
   else if (!songOn) { st.tl.frequency.setTargetAtTime(MUS.bpm / 60 * 2, t, 0.3); st.tg.gain.setTargetAtTime(Math.min(0.16, st.M * 0.6), t, 0.2); }
-  if (wet) wet.gain.setTargetAtTime((0.25 + st.space * 1.4) * (emV === 'sad' || emV === 'calm' ? 1.35 : emV === 'angry' ? 0.75 : 1), t, 0.8);
+  const mvV = motionNow();
+  if (wet) wet.gain.setTargetAtTime((0.25 + st.space * 1.4) * (emV === 'sad' || emV === 'calm' ? 1.35 : emV === 'angry' ? 0.75 : 1) * (mvV ? MOVES[mvV].wet + MO.spread * 0.3 : 1), t, 0.8);
   else if (songOn && ref.bpm > 50) { st.tl.frequency.setTargetAtTime(ref.bpm / 60 * (ref.energy > 0.55 ? 2 : 1), t, 0.2); st.tg.gain.setTargetAtTime(Math.min(0.5, Math.max(st.M * 1.8, 0.32 * ref.energy * sI)), t, 0.1); }
 
   const shift = 0.85 + 0.35 * (source === vid ? 1 - st.mx : st.mx);
@@ -464,12 +470,13 @@ function planBar(time, pos){
   // a melody built from a motif: bars one and three state it, bar two answers, bar four comes home
   const k = MUS.key || st.keyc, c = st.chord; if (!k || !c) return;
   let dens = MUS.drive ? (ref.energy > 0.55 ? 2 : 1) : st.M < 0.04 ? 0 : st.M < 0.18 ? 1 : 2;
+  if (motionNow()) dens = MOVES[motionNow()].dens;
   if (emoNow()) dens = EMOS[emoNow()].dens;
   let pattern = pos === 3 ? [[0, 4], [4, 4]] : RHY[dens][(MUS.rhy + (pos === 1 ? 1 : 0)) % RHY[dens].length];
   if (pos === 3 && dens === 0) pattern = [[0, 8]];
   const sc = scaleOf(k), chordPcs = c.q.tones.map(x => (c.root + x) % 12);
   const scaleMidis = []; for (let m = 60; m <= 91; m++) if (sc.includes(m % 12)) scaleMidis.push(m);
-  const center = (st.M > 0.04 ? 76 + (0.5 - st.my) * 14 : 76) + (emoNow() ? EMOS[emoNow()].reg : 0);
+  const center = (st.M > 0.04 ? 76 + (0.5 - st.my) * 14 : 76) + (emoNow() ? EMOS[emoNow()].reg : 0) + (motionNow() ? MO.reach * 8 - MO.low * 6 : 0);
   let cur = MUS.last + (center - MUS.last) * 0.3;
   MUS.events = pattern.map(([stp, len], i) => {
     const strong = stp % 4 === 0, last = pos === 3 && i === pattern.length - 1;
@@ -487,7 +494,7 @@ function onBar(time){
   MUS.bar++;
   const pos = (MUS.bar - 1) % 4;
   if (!MUS.drive && st.keyc) {
-    const per = st.M > 0.15 ? 1 : 2;                       // dancing moves the harmony along faster
+    const per = st.M > 0.15 || motionNow() === 'dancing' || motionNow() === 'marching' ? 1 : 2;                       // dancing moves the harmony along faster
     if ((MUS.bar - 1) % per === 0) {
       if (MUS.ci % 4 === 0) {                              // phrase start: take on any new color key
         if (!MUS.key || MUS.key.key !== st.keyc.key) { MUS.key = st.keyc; MUS.prog = PROGS[MUS.key.q.minor ? 'm' : 'M'][MUS.key.bin % 6]; }
@@ -501,8 +508,11 @@ function onBar(time){
   MUS.fams = families();
   const f1 = FAM[MUS.fams[0].f], f2 = MUS.fams[1] ? FAM[MUS.fams[1].f] : null, w2 = f2 ? MUS.fams[1].w * 0.5 : 0;
   let target = (f1.bpm + w2 * (f2 ? f2.bpm : 0)) / (1 + w2) + (st.L - 0.5) * 10 + st.M * 18 + (emoNow() ? EMOS[emoNow()].bpm * (0.5 + 0.5 * EMO.conf) : 0);
+  const mv = motionNow();
+  if (mv === 'marching') { let c = MO.cadence; while (c > 120) c /= 2; while (c < 60) c *= 2; target = c; }      // the song marches at your pace
+  else if (mv) target += MOVES[mv].bpm + (mv === 'dancing' ? clamp(MO.E - 1.5, 0, 3) * 4 : 0);
   if (MUS.drive && ref.bpm > 50) target = ref.bpm > 110 ? ref.bpm / 2 : ref.bpm;
-  MUS.bpm += (clamp(target, 48, 120) - MUS.bpm) * 0.5;
+  MUS.bpm += (clamp(target, 48, 120) - MUS.bpm) * (mv === 'marching' ? 0.8 : 0.5);
   planBar(time, pos);
 }
 function out(node, pan, echo){
@@ -567,7 +577,7 @@ function tickStep(time){
   const s = ((MUS.step % 16) + 16) % 16, sd = 60 / MUS.bpm / 4;
   if (s === 0) onBar(time);
   const c = st.chord; if (!c || !st.inst || !MUS.fams) return;
-  const P = FAM[MUS.fams[0].f], energy = MUS.drive ? ref.energy : st.M, sx = source === vid ? 1 - st.mx : st.mx, pan = (sx - 0.5) * 1.2;
+  const mv = motionNow(), P = FAM[MUS.fams[0].f], energy = MUS.drive ? ref.energy : Math.max(st.M, mv ? clamp(MO.E / 5, 0, 0.5) : 0), sx = source === vid ? 1 - st.mx : st.mx, pan = clamp((sx - 0.5) * 1.2 + (mv ? MO.lean * 0.5 : 0), -0.9, 0.9);
   const t = time + (s % 4 === 2 ? P.swing * sd : s % 2 === 1 ? P.swing * sd * 0.5 : 0);     // swing gives some bands a lilt
   if (s === 0 || (s === 8 && energy > 0.12)) bass(nearest(c.root, 36, 47, 41), t, s === 0 ? 0.9 : 0.6, sd * 8);
   // the band's lead instrument: faster when you move, slower when you are still
@@ -577,7 +587,8 @@ function tickStep(time){
   const em = emoNow(), hush = em === 'sad' || em === 'calm' ? 0.35 : 1;
   MUS.fams.forEach(({f, w}) => FAM[f].tex.forEach(x => TEX[x](s, t, clamp(w * (0.45 + energy * 1.2), 0, 1.2) * hush, pan)));
   if (em) EMOS[em].tex.forEach(x => TEX[x](s, t, 0.5 + 0.6 * EMO.conf, pan));       // the feeling brings its own sounds
-  for (const e of MUS.events) if (e.step * 2 === s) sing(e.midi, t, e.len * 2 * sd * (em ? EMOS[em].len : 1), (e.strong ? 0.85 : 0.7) * (0.75 + 0.5 * energy), pan * 0.5, P.mel);
+  if (mv) MOVES[mv].tex.forEach(x => TEX[x](s, t, 0.45 + clamp(MO.E / 4, 0, 0.6), pan));   // and so does the way you move
+  for (const e of MUS.events) if (e.step * 2 === s) sing(e.midi, t, e.len * 2 * sd * (em ? EMOS[em].len : mv ? MOVES[mv].len : 1), (e.strong ? 0.85 : 0.7) * (0.75 + 0.5 * energy), pan * 0.5, P.mel);
 }
 function bass(m, time, vel, dur){
   const g = ac.createGain(); tone('sine', mtof(m), time, dur + 2, g, 1); tone('triangle', mtof(m) * 2, time, dur + 2, g, 0.15);
@@ -738,8 +749,9 @@ async function emoOn(){
   startBody(); return true;
 }
 function emoLoop(){
-  if (!EMO.on && !DR.on) { EMO.running = false; EMO.cur = null; EMO.conf = 0; whooshOff(); return; }
+  if (!EMO.on && !DR.on && !MO.on) { EMO.running = false; EMO.cur = null; EMO.conf = 0; whooshOff(); handVoicesOff(); return; }
   if (!DR.on) whooshOff();
+  if (!MO.on) handVoicesOff();
   if (!EMO.on) { EMO.cur = null; EMO.conf = 0; }
   if (vid.readyState >= 2) {
     const now = performance.now();
@@ -751,8 +763,8 @@ function emoLoop(){
       } else if (EMO.pose) {
         const ts = Math.max(now, EMO.tsP + 1); EMO.tsP = ts;
         const r = EMO.pose.detectForVideo(vid, ts), L = r.landmarks && r.landmarks[0];
-        if (L) { const P = L.map(mapPt); if (EMO.on) readBody(P, now); if (DR.on) drums(P, now); }
-        else DR.prev = null;
+        if (L) { const P = L.map(mapPt); if (EMO.on) readBody(P, now); if (DR.on) drums(P, now); if (MO.on) motion(P, now); }
+        else { DR.prev = null; MO.prev = null; if (MO.hv) MO.hv.forEach(h => h.g.gain.setTargetAtTime(0, ac.currentTime, 0.3)); }
       }
     } catch (e) { console.warn(e); }
   }
@@ -810,6 +822,122 @@ function drawEmotion(){
     g.fillStyle = EMOS[k].col; g.fillRect(x1 - bw, y, bw * clamp(EMO.w[k] * 1.6, 0, 1), 3 * dpr);
   });
   g.textAlign = 'start';
+}
+
+// ---------- motion: how you move shapes the whole song, and your hands sing ----------
+const MOVES = {
+  still:   {label:'Still',   col:'#a8c7f0', bpm:-10, dens:0, len:1.6, tex:[],                    wet:1.3},
+  flowing: {label:'Flowing', col:'#46b3a4', bpm:-6,  dens:1, len:1.5, tex:['waves', 'shimmer'],  wet:1.35},
+  hands:   {label:'Hands',   col:'#c9a6f2', bpm:0,   dens:1, len:1.1, tex:['rain'],              wet:1.15},
+  marching:{label:'Marching',col:'#e8913f', bpm:0,   dens:2, len:0.5, tex:['heart', 'wood'],     wet:0.8},
+  dancing: {label:'Dancing', col:'#e0574a', bpm:10,  dens:2, len:0.8, tex:['shaker', 'sparkle'], wet:0.95}
+};
+const MO = {on:false, prev:null, prevT:0, seen:0, E:0, jerk:0, smooth:1, handShare:1, hipSp:0, reach:0, spread:0, lean:0, low:0,
+            style:null, cand:null, candT:0, steps:[], knee:[false, false], kneeBase:[null, null], lastSpd:null, cadence:0,
+            trails:{}, hv:null};
+const motionNow = () => MO.on && MO.style && performance.now() - MO.seen < 1200 ? MO.style : null;
+function handVoices(){
+  if (MO.hv || !ac) return;
+  MO.hv = [0, 1].map(i => {
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g2 = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
+    o1.type = 'sine'; o2.type = 'triangle'; o2.detune.value = 1200 + (i ? 6 : -6); f.type = 'lowpass'; f.Q.value = 1.5; f.frequency.value = 1500; g2.gain.value = 0;
+    vib.frequency.value = 4.6 + i * 0.5; vg.gain.value = 9; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+    const m2 = ac.createGain(); m2.gain.value = 0.35; o1.connect(f); o2.connect(m2); m2.connect(f); f.connect(g2); out(g2, i ? 0.45 : -0.45, 0.45);
+    [o1, o2, vib].forEach(o => o.start());
+    return {o1, o2, vib, f, g:g2, midi:null};
+  });
+}
+function handVoicesOff(){ if (!MO.hv) return; const t = ac.currentTime; MO.hv.forEach(h => { h.g.gain.setTargetAtTime(0, t, 0.15); [h.o1, h.o2, h.vib].forEach(o => { try { o.stop(t + 0.8); } catch (e) {} }); }); MO.hv = null; }
+function motion(P, now){
+  if (!ac) return;
+  const vis = i => (P[i].v ?? 1) > 0.5, mid = (a, b) => ({x:(P[a].x + P[b].x) / 2, y:(P[a].y + P[b].y) / 2});
+  const T = Math.max(0.05, Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y)), sh = mid(11, 12), hip = mid(23, 24);
+  if (!MO.prev) { MO.prev = P; MO.prevT = now; return; }
+  const dt = Math.max(0.016, (now - MO.prevT) / 1000), sp = i => Math.hypot(P[i].x - MO.prev[i].x, P[i].y - MO.prev[i].y) / dt / T;
+  const J = [0, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].filter(vis), spd = J.map(sp).sort((a, b) => b - a), top = spd.slice(0, 4), mean = top.reduce((a, b) => a + b, 0) / Math.max(1, top.length);   // the busiest parts of you set the energy
+  const k = 1 - Math.exp(-dt / 0.35), kk = 1 - Math.exp(-dt / 0.8);
+  const acc = MO.lastSpd === null ? 0 : Math.abs(mean - MO.lastSpd) / dt; MO.lastSpd = mean;
+  MO.E += (mean - MO.E) * k; MO.jerk += (acc - MO.jerk) * k;
+  MO.smooth += (clamp(1 - MO.jerk / (6 + MO.E * 8), 0, 1) - MO.smooth) * kk;           // steady speed reads as flowing, jolts read as dancing
+  const wr = (sp(15) + sp(16)) / 2, rest = (sp(23) + sp(24) + (vis(27) ? sp(27) : 0) + (vis(28) ? sp(28) : 0)) / 4;
+  MO.hipSp += ((sp(23) + sp(24)) / 2 - MO.hipSp) * k;
+  MO.handShare += (wr / (rest + 0.25) - MO.handShare) * kk;
+  MO.reach += (clamp((sh.y - Math.min(P[15].y, P[16].y)) / (1.4 * T), -1, 1) - MO.reach) * k;   // hands above the shoulders reach high
+  MO.spread += (clamp(Math.hypot(P[15].x - P[16].x, P[15].y - P[16].y) / (3 * T), 0, 1) - MO.spread) * k;
+  MO.lean += (clamp((P[0].x - hip.x) / (1.2 * T), -1, 1) - MO.lean) * k;
+  if (vis(27) || vis(28)) MO.low += (clamp(1 - ((vis(27) ? P[27].y : P[28].y) - hip.y) / (1.6 * T), 0, 1) - MO.low) * k;
+  // marching: knees lifting in turn, at a steady pace, set the tempo
+  [25, 26].forEach((kn, i) => {
+    if (!vis(kn)) return;
+    const rel = (P[kn].y - hip.y) / T;
+    MO.kneeBase[i] = MO.kneeBase[i] === null ? rel : Math.max(rel, MO.kneeBase[i] - dt * 0.05);
+    const up = MO.kneeBase[i] - rel > 0.22;
+    if (up && !MO.knee[i]) MO.steps.push({t:now, side:i});
+    MO.knee[i] = up;
+  });
+  MO.steps = MO.steps.filter(s => now - s.t < 4000);
+  let marching = false;
+  if (MO.steps.length >= 4 && now - MO.steps[MO.steps.length - 1].t < 1100) {
+    const iv = MO.steps.slice(1).map((s, i) => s.t - MO.steps[i].t), m = iv.reduce((a, b) => a + b, 0) / iv.length;
+    const sd = Math.sqrt(iv.reduce((a, b) => a + (b - m) ** 2, 0) / iv.length);
+    const alt = MO.steps.slice(1).filter((s, i) => s.side !== MO.steps[i].side).length / iv.length;
+    if (m > 280 && m < 1100 && sd / m < 0.3 && alt > 0.6) { marching = true; MO.cadence = 60000 / m; }
+  }
+  // which way of moving this is, held for a moment so it doesn't flicker
+  const handsOnly = MO.handShare > 4 && MO.hipSp < 0.5;                                  // arms busy, body planted
+  const c = MO.E < 0.2 ? 'still' : marching ? 'marching' : handsOnly ? 'hands' : MO.smooth > 0.6 && MO.E < 3 ? 'flowing' : 'dancing';
+  window.__MO = MO;
+  if (c !== MO.cand) { MO.cand = c; MO.candT = now; }
+  if (!MO.style || (c !== MO.style && now - MO.candT > (c === 'marching' ? 300 : 700))) MO.style = c;
+  MO.seen = now;
+  // the hands sing: height is pitch, speed is loudness, side to side opens the tone
+  handVoices();
+  const chord = st.chord, key = MUS.key || st.keyc, t = ac.currentTime, glide = MO.style === 'flowing' ? 0.18 : MO.style === 'dancing' ? 0.04 : 0.08;
+  [16, 15].forEach((w, i) => {
+    const h = MO.hv[i]; if (!vis(w) || !key) { h.g.gain.setTargetAtTime(0, t, 0.2); return; }
+    const v = sp(w), pool = [], pcs = v < 2 && chord ? chord.q.tones.map(x => (chord.root + x) % 12) : scaleOf(key);
+    for (let m = 57; m <= 88; m++) if (pcs.includes(m % 12)) pool.push(m);
+    const want = 88 - clamp(P[w].y, 0, 1) * 31;
+    let m = pool[0]; for (const x of pool) if (Math.abs(x - want) < Math.abs(m - want)) m = x;
+    if (h.midi !== null && Math.abs(want - h.midi) < 1.2) m = h.midi;                          // a little hold so notes don't wobble
+    if (m !== h.midi) { h.midi = m; h.o1.frequency.setTargetAtTime(mtof(m), t, glide); h.o2.frequency.setTargetAtTime(mtof(m), t, glide); }
+    h.f.frequency.setTargetAtTime(500 + clamp(Math.abs(P[w].x - 0.5) * 2, 0, 1) * 3500 + v * 200, t, 0.08);
+    h.g.gain.setTargetAtTime(clamp((v - 0.4) / 3, 0, 1) * 0.09 * (MO.style === 'still' ? 0.5 : 1), t, MO.style === 'flowing' ? 0.25 : 0.08);
+  });
+  // light trails behind your hands, feet and head
+  [0, 15, 16, 27, 28].forEach(j => { if (!vis(j)) return; const tr = MO.trails[j] = MO.trails[j] || []; tr.push({x:P[j].x, y:P[j].y, t:now}); while (tr.length && now - tr[0].t > 900) tr.shift(); });
+  MO.prev = P; MO.prevT = now;
+}
+function drawMotion(now){
+  if (!MO.on) return;
+  const s = motionNow(), col = s ? MOVES[s].col : '#f1ede6';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const j in MO.trails) {
+    const tr = MO.trails[j].filter(p => now - p.t < 900);
+    for (let i = 1; i < tr.length; i++) {
+      const a = 1 - (now - tr[i].t) / 900;
+      g.strokeStyle = col; g.globalAlpha = a * 0.75; g.lineWidth = (j === '15' || j === '16' ? 7 : 4) * dpr * a + dpr;
+      g.beginPath(); g.moveTo(tr[i - 1].x * W, tr[i - 1].y * H); g.lineTo(tr[i].x * W, tr[i].y * H); g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  const x0 = 18 * dpr, y0 = 84 * dpr, bw = 80 * dpr;
+  g.textAlign = 'left'; g.font = `italic 500 ${Math.round(22 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = col;
+  g.fillText(s ? MOVES[s].label + (s === 'marching' ? ' · ' + Math.round(MO.cadence) + ' steps a minute' : '') : 'Watching you move…', x0, y0);
+  g.font = `500 ${11 * dpr}px Inter, sans-serif`;
+  [['Energy', clamp(MO.E / 4, 0, 1)], ['Smooth', MO.smooth], ['Reach', (MO.reach + 1) / 2], ['Spread', MO.spread], ['Hands', clamp(MO.handShare / 4, 0, 1)]].forEach(([n, v], i) => {
+    const y = y0 + 18 * dpr + i * 16 * dpr;
+    g.fillStyle = 'rgba(241,237,230,0.6)'; g.fillText(n, x0, y + 4 * dpr);
+    g.fillStyle = 'rgba(241,237,230,0.12)'; g.fillRect(x0 + 52 * dpr, y, bw, 3 * dpr);
+    g.fillStyle = col; g.fillRect(x0 + 52 * dpr, y, bw * v, 3 * dpr);
+  });
+}
+async function motionOn(){
+  if (source !== vid || !vid.srcObject) { status('Motion needs the camera. Press Begin first.'); return false; }
+  status('Loading body tracking…');
+  try { await loadBodyModels(false); } catch (e) { console.error(e); status('Body tracking could not load. Check your connection and try again.'); return false; }
+  status('Motion on. Flow, march, dance or just move your hands, and the song follows.');
+  startBody(); return true;
 }
 
 // ---------- body drums: stomps, jumps, knees, claps, nods, hips and arm swings ----------
@@ -922,6 +1050,12 @@ $('emobtn').addEventListener('click', async () => {
   if (EMO.on && (source !== vid || !vid.srcObject)) { unlockAudio(); await begin(); }
   if (EMO.on && !(await emoOn())) { EMO.on = false; $('emobtn').setAttribute('aria-pressed', 'false'); }
   if (EMO.on) $('box').scrollIntoView({behavior:'smooth', block:'center'});
+});
+$('motionbtn').addEventListener('click', async () => {
+  MO.on = !MO.on; $('motionbtn').setAttribute('aria-pressed', MO.on); MO.prev = null; MO.style = null; MO.steps = []; MO.trails = {};
+  if (MO.on && (source !== vid || !vid.srcObject)) { unlockAudio(); await begin(); }
+  if (MO.on && !(await motionOn())) { MO.on = false; $('motionbtn').setAttribute('aria-pressed', 'false'); }
+  if (MO.on) $('box').scrollIntoView({behavior:'smooth', block:'center'});
 });
 $('drumbtn').addEventListener('click', async () => {
   DR.on = !DR.on; $('drumbtn').setAttribute('aria-pressed', DR.on); DR.prev = null;
@@ -1272,7 +1406,7 @@ function draw(){
   g.fillText(st.sub, cx, cy + R + 26 * dpr);
   if (MUS.fams) { g.fillStyle = 'rgba(241,237,230,0.95)'; g.font = `italic 500 ${Math.round(18 * dpr)}px "Cormorant Garamond", Georgia, serif`;
     g.fillText(MUS.fams.map(x => FAM[x.f].label).join(' with ') + ' · ' + Math.round(MUS.bpm) + ' bpm', cx, cy - R - 16 * dpr); }
-  drawHands(performance.now()); drawEmotion(); drawDrums(performance.now());
+  drawHands(performance.now()); drawMotion(performance.now()); drawEmotion(); drawDrums(performance.now());
   // light meter and color swatches, bottom corners
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const bx = 18 * dpr, by = H - 22 * dpr, bw = Math.min(160 * dpr, W * 0.22);
