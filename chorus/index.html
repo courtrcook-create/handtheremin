@@ -77,6 +77,10 @@ header a{color:var(--ink)}
     <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><ellipse cx="13" cy="11" rx="7" ry="9" fill="#e8913f"/><path d="M13 20v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="11" rx="7" ry="9" fill="#e9c94d"/><path d="M28 20v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
     <span><b>Air maracas</b><small>Shake your hands</small></span><span class="sw"></span>
   </button>
+  <button class="tool" id="drumbtn" aria-pressed="false">
+    <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><ellipse cx="20" cy="10" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10v12c0 3 7 6 15 6s15-3 15-6V10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3l7 6M32 3l-7 6" stroke="#e0574a" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <span><b>Body drums</b><small>Stomp, clap, nod and swing</small></span><span class="sw"></span>
+  </button>
   <button class="tool" id="emobtn" aria-pressed="false">
     <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><circle cx="13" cy="16" r="10" fill="#e9c94d"/><circle cx="27" cy="16" r="10" fill="#4c78cf" opacity=".85"/><path d="M8 18c2 3 8 3 10 0" stroke="#151418" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M22 21c2-3 8-3 10 0" stroke="#151418" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <span><b>Emotion</b><small>Plays the feeling in your movement</small></span><span class="sw"></span>
@@ -191,6 +195,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
       <div class="wheel"><span style="background:#e0574a"></span><span style="background:#e8913f"></span><span style="background:#e9c94d"></span><span style="background:#9fc54e"></span><span style="background:#4fae6a"></span><span style="background:#46b3a4"></span><span style="background:#4aa3c9"></span><span style="background:#4c78cf"></span><span style="background:#5a58c4"></span><span style="background:#8a52bd"></span><span style="background:#bf4fa4"></span><span style="background:#d9507a"></span></div></div>
     <div><h3>Light is the mood</h3><p>Sunlight opens into bright major chords and an open "ah". Darkness falls to minor, low voices and a humming "oo".</p></div>
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
+    <div><h3>Body drums</h3><p>Turn on Body drums and your body becomes a drum kit. Stomp for a kick, jump and land for a crash, lift a knee for a tom, clap for a clap, nod for a hi-hat and sway your hips for a shaker. Swinging your arms moves air, louder the faster you swing and brighter the higher you reach. Hits snap onto the beat when they land close to it. Stand back so your feet are in view.</p></div>
     <div><h3>Emotion</h3><p>Turn on Emotion and it reads the feeling in your movement, and your face when it can see it. Sharp, forceful moves turn angry and heavy. Bouncy, open moves and a smile turn happy and bright. Slow, closed-in moves with your head down turn sad and spacious. Slow and smooth is calm. Small, jittery moves turn anxious and trembling.</p></div>
     <div><h3>Play along with your hands</h3><p>Turn on Air piano and a keyboard appears along the bottom. Hold your hands up like you are at a piano and tap your fingers down. Each fingertip plays the key below it, so you can play chords with both hands. Every key is in the song’s key, so there are no wrong notes. Turn on Air maracas and shake your hands, deeper on the left and brighter on the right.</p></div>
     <div><h3>Every color is a band</h3><p>Red is Fire, fast with plucked strings and a heartbeat. Orange is Warmth, swinging marimba and shaker. Yellow is Sun, bright celesta sparkles. Green is Garden, a lilting kalimba and woodblock. Blue is Ocean, slow rolling harp, waves and rain. Purple is Dream, glassy echoing notes. Grey is Stone, plain and still. A second color adds its own background sounds.</p></div>
@@ -604,7 +609,7 @@ async function handsOn(){
 function mapPt(p){
   // the stage shows the camera cropped to fill and mirrored, so map points the same way
   const sw = vid.videoWidth, sh = vid.videoHeight, sc = Math.max(64 / sw, 36 / sh), ox = (64 - sw * sc) / 2, oy = (36 - sh * sc) / 2;
-  return {x:1 - (p.x * sw * sc + ox) / 64, y:(p.y * sh * sc + oy) / 36};
+  return {x:1 - (p.x * sw * sc + ox) / 64, y:(p.y * sh * sc + oy) / 36, v:p.visibility ?? 1};
 }
 function handsLoop(){
   if (!HANDS.piano && !HANDS.maracas) { releaseAll(); HANDS.hands = []; HANDS.running = false; return; }
@@ -718,34 +723,36 @@ const EMO = {on:false, pose:null, face:null, running:false, w:{happy:0.2, angry:
              prev:null, prevT:0, sp:0, jerk:0, prevSp:0, bounce:0, lastY:null, base:null, frame:0, tsP:0, tsF:0, faceT:0, bs:{}, seen:0};
 let MPV = null;
 const mpVision = () => MPV || (MPV = import(MP + '/vision_bundle.mjs'));
+async function loadBodyModels(needFace){
+  const v = await mpVision(), fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+  const make = async (cls, url, extra) => { try { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'GPU'}, runningMode:'VIDEO', ...extra}); } catch (e) { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'CPU'}, runningMode:'VIDEO', ...extra}); } };
+  if (!EMO.pose) EMO.pose = await make(v.PoseLandmarker, POSE_MODEL, {numPoses:1});
+  if (needFace && !EMO.face) { try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:1, outputFaceBlendshapes:true}); } catch (e) { console.warn('face tracking unavailable', e); } }
+}
+function startBody(){ if (!EMO.running) { EMO.running = true; requestAnimationFrame(emoLoop); } }
 async function emoOn(){
   if (source !== vid || !vid.srcObject) { status('Reading emotion needs the camera. Press Begin first.'); return false; }
-  if (!EMO.pose) {
-    status('Loading body and face tracking…');
-    try {
-      const v = await mpVision(), fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
-      const make = async (cls, url, extra) => { try { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'GPU'}, runningMode:'VIDEO', ...extra}); } catch (e) { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'CPU'}, runningMode:'VIDEO', ...extra}); } };
-      EMO.pose = await make(v.PoseLandmarker, POSE_MODEL, {numPoses:1});
-      try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:1, outputFaceBlendshapes:true}); } catch (e) { console.warn('face tracking unavailable', e); }
-    } catch (e) { console.error(e); status('Emotion reading could not load. Check your connection and try again.'); return false; }
-  }
+  status('Loading body and face tracking…');
+  try { await loadBodyModels(true); } catch (e) { console.error(e); status('Emotion reading could not load. Check your connection and try again.'); return false; }
   status('Reading the feeling in your movement. Move however you feel.');
-  if (!EMO.running) { EMO.running = true; requestAnimationFrame(emoLoop); }
-  return true;
+  startBody(); return true;
 }
 function emoLoop(){
-  if (!EMO.on) { EMO.running = false; EMO.cur = null; EMO.conf = 0; return; }
+  if (!EMO.on && !DR.on) { EMO.running = false; EMO.cur = null; EMO.conf = 0; whooshOff(); return; }
+  if (!DR.on) whooshOff();
+  if (!EMO.on) { EMO.cur = null; EMO.conf = 0; }
   if (vid.readyState >= 2) {
     const now = performance.now();
     try {
-      if (EMO.face && EMO.frame++ % 3 === 2) {               // the face every third frame, the body the rest
+      if (EMO.on && EMO.face && EMO.frame++ % 3 === 2) {     // the face every third frame, the body the rest
         const ts = Math.max(now, EMO.tsF + 1); EMO.tsF = ts;
         const r = EMO.face.detectForVideo(vid, ts), b = r.faceBlendshapes && r.faceBlendshapes[0];
         if (b) { EMO.bs = Object.fromEntries(b.categories.map(c => [c.categoryName, c.score])); EMO.faceT = now; }
       } else if (EMO.pose) {
         const ts = Math.max(now, EMO.tsP + 1); EMO.tsP = ts;
         const r = EMO.pose.detectForVideo(vid, ts), L = r.landmarks && r.landmarks[0];
-        if (L) readBody(L.map(mapPt), now);
+        if (L) { const P = L.map(mapPt); if (EMO.on) readBody(P, now); if (DR.on) drums(P, now); }
+        else DR.prev = null;
       }
     } catch (e) { console.warn(e); }
   }
@@ -805,6 +812,104 @@ function drawEmotion(){
   g.textAlign = 'start';
 }
 
+// ---------- body drums: stomps, jumps, knees, claps, nods, hips and arm swings ----------
+const DR = {on:false, prev:null, prevT:0, foot:[{base:null, vy:0, last:0}, {base:null, vy:0, last:0}], air:false, knee:[false, false],
+            clapD:null, clapMax:0, clapT:0, nod:{v:0, peak:0}, hip:{v:0, peak:0}, lastNod:0, lastShake:0, hits:[], wh:null};
+function hitTime(){
+  // lock hits that land just before a beat onto it, so stomping grooves with the song
+  const t = ac.currentTime + 0.005, nxt = MUS.next;
+  return nxt && nxt > t && nxt - t < 0.06 ? nxt : t;
+}
+function kick(vel, pan){ const t = hitTime(); drumHit(t, 130, 42, 0.9 * vel, 0.16, pan); noiseHit(t, 'lowpass', 900, 0.7, 0.12 * vel, 0.015, pan, 0.05); }
+function clapSound(vel, pan){ const t = hitTime(); [0, 0.011, 0.023].forEach((d, k) => noiseHit(t + d, 'bandpass', 1500, 0.9, (k === 2 ? 0.5 : 0.32) * vel, k === 2 ? 0.09 : 0.012, pan, 0.25)); drumHit(t, 220, 180, 0.12 * vel, 0.05, pan); }
+function hat(vel, pan){ noiseHit(hitTime(), 'highpass', 8500, 0.7, 0.18 * vel, 0.03, pan, 0.1); }
+function shake(vel, pan){ const t = hitTime(); for (let k = 0; k < 4; k++) noiseHit(t + k * 0.008, 'bandpass', 5200 + Math.random() * 1200, 1.4, (k ? 0.12 : 0.25) * vel, 0.018, pan, 0.08); }
+function tom(vel, pan){ const t = hitTime(), c = st.chord, m = c ? nearest(c.root, 45, 57, 50) : 50; drumHit(t, mtof(m) * 1.25, mtof(m), 0.6 * vel, 0.22, pan); }
+function crash(vel){ const t = hitTime(); noiseHit(t, 'highpass', 4500, 0.6, 0.3 * vel, 0.9, 0, 2.5); noiseHit(t, 'bandpass', 7000, 2, 0.12 * vel, 1.4, 0, 2.5); }
+function whooshOn(){
+  if (DR.wh || !ac) return;
+  DR.wh = [0, 1].map(i => {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g2 = ac.createGain();
+    src.buffer = st.noise; src.loop = true; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.value = 800; g2.gain.value = 0;
+    src.connect(f); f.connect(g2); out(g2, i ? 0.5 : -0.5, 0.2); src.start(); return {src, f, g:g2};
+  });
+}
+function whooshOff(){ if (!DR.wh) return; DR.wh.forEach(w => { try { w.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); w.src.stop(ac.currentTime + 0.5); } catch (e) {} }); DR.wh = null; }
+function flash(p, label, col){ DR.hits.push({x:p.x, y:p.y, label, col, t:performance.now()}); }
+function drums(P, now){
+  if (!ac) return;
+  const vis = i => (P[i].v ?? 1) > 0.5;
+  const T = Math.max(0.05, Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y)), hipY = (P[23].y + P[24].y) / 2;
+  if (!DR.prev) { DR.prev = P; DR.prevT = now; return; }
+  const dt = Math.max(0.016, (now - DR.prevT) / 1000), V = i => ({x:(P[i].x - DR.prev[i].x) / dt / T, y:(P[i].y - DR.prev[i].y) / dt / T});
+  // feet: a stomp is a fast drop that suddenly stops near the floor
+  const feet = [27, 28], up = [false, false];
+  feet.forEach((a, k) => {
+    if (!vis(a)) return;
+    const F = DR.foot[k], vy = V(a).y;
+    F.base = F.base === null ? P[a].y : Math.max(F.base - 0.0005, F.base + (P[a].y - F.base) * (P[a].y > F.base ? 0.3 : 0.002));
+    up[k] = F.base - P[a].y > 0.25 * T;
+    if (F.vy > 1.6 && vy < F.vy * 0.3 && F.base - P[a].y < 0.12 * T && now - F.last > 180 && !DR.air) {
+      F.last = now; kick(clamp(F.vy / 5, 0.5, 1), (P[a].x - 0.5) * 0.8); flash(P[a], 'kick', '#e0574a');
+    }
+    F.vy = vy;
+  });
+  // jumps: both feet up, then a landing
+  if (vis(27) && vis(28)) {
+    if (up[0] && up[1]) DR.air = true;
+    else if (DR.air && !up[0] && !up[1]) { DR.air = false; crash(1); kick(1, 0); flash({x:(P[27].x + P[28].x) / 2, y:P[27].y}, 'jump', '#e9c94d'); }
+  }
+  // knees lifted toward the hips play a tom
+  [25, 26].forEach((kn, k) => {
+    if (!vis(kn)) return;
+    const lifted = P[kn].y < hipY + 0.35 * T;
+    if (lifted && !DR.knee[k]) { tom(0.9, (P[kn].x - 0.5) * 0.8); flash(P[kn], 'tom', '#e8913f'); }
+    DR.knee[k] = lifted;
+  });
+  // hands meeting fast is a clap
+  const d = Math.hypot(P[15].x - P[16].x, P[15].y - P[16].y) / T;
+  DR.clapMax = Math.max(d, DR.clapMax - dt * 2.5);                     // how far apart the hands were a moment ago
+  if (DR.clapD !== null && d < 0.6 && DR.clapMax > 1.1 && DR.clapD - d > 0 && now - DR.clapT > 250) {
+    DR.clapT = now; DR.clapMax = d; clapSound(1, ((P[15].x + P[16].x) / 2 - 0.5) * 0.8); flash({x:(P[15].x + P[16].x) / 2, y:(P[15].y + P[16].y) / 2}, 'clap', '#ecebf3');
+  }
+  DR.clapD = d;
+  // a nod: the head dips and comes back up
+  const nvy = V(0).y, N = DR.nod;
+  if (N.v > 0 && nvy <= 0) { if (N.peak > 0.6 && now - DR.lastNod > 160) { DR.lastNod = now; hat(clamp(N.peak / 2, 0.5, 1), (P[0].x - 0.5) * 0.8); flash(P[0], 'tick', '#a8c7f0'); } N.peak = 0; }
+  if (nvy > 0) N.peak = Math.max(N.peak, nvy);
+  N.v = nvy;
+  // hips swaying side to side shake a shaker
+  const hvx = (V(23).x + V(24).x) / 2, Hp = DR.hip;
+  if (hvx && Math.sign(hvx) !== Math.sign(Hp.v)) { if (Hp.peak > 0.5 && now - DR.lastShake > 140) { DR.lastShake = now; shake(clamp(Hp.peak, 0.5, 1), 0); flash({x:(P[23].x + P[24].x) / 2, y:hipY}, 'shake', '#46b3a4'); } Hp.peak = 0; }
+  Hp.peak = Math.max(Hp.peak, Math.abs(hvx)); if (hvx) Hp.v = hvx;
+  // arms swinging move air: louder the faster, brighter the higher
+  whooshOn();
+  [15, 16].forEach((w, k) => {
+    const v = V(w), sp = Math.hypot(v.x, v.y), t = ac.currentTime;
+    DR.wh[k].g.gain.setTargetAtTime(clamp((sp - 1) / 6, 0, 1) * 0.3, t, 0.05);
+    DR.wh[k].f.frequency.setTargetAtTime(300 + clamp(1 - P[w].y, 0, 1) * 3200, t, 0.05);
+  });
+  DR.prev = P; DR.prevT = now;
+}
+function drawDrums(now){
+  DR.hits = DR.hits.filter(h => now - h.t < 700);
+  g.textAlign = 'center'; g.font = `600 ${12 * dpr}px Inter, sans-serif`;
+  for (const h of DR.hits) {
+    const a = (now - h.t) / 700, x = h.x * W, y = h.y * H;
+    g.strokeStyle = h.col; g.globalAlpha = 1 - a; g.lineWidth = 3 * dpr * (1 - a) + dpr;
+    g.beginPath(); g.arc(x, y, (10 + a * 60) * dpr, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = h.col; g.fillText(h.label, x, y - (16 + a * 30) * dpr); g.globalAlpha = 1;
+  }
+  g.textAlign = 'start';
+}
+async function drumsOn(){
+  if (source !== vid || !vid.srcObject) { status('Body drums need the camera. Press Begin first.'); return false; }
+  status('Loading body tracking…');
+  try { await loadBodyModels(false); } catch (e) { console.error(e); status('Body tracking could not load. Check your connection and try again.'); return false; }
+  status('Body drums on. Stand back so your feet are in view, then stomp, clap, nod and swing.');
+  startBody(); return true;
+}
+
 ['pianobtn', 'marabtn'].forEach(id => $(id).addEventListener('click', async e => {
   const b = e.currentTarget, key = id === 'pianobtn' ? 'piano' : 'maracas';
   HANDS[key] = !HANDS[key]; syncHandBtns();
@@ -817,6 +922,12 @@ $('emobtn').addEventListener('click', async () => {
   if (EMO.on && (source !== vid || !vid.srcObject)) { unlockAudio(); await begin(); }
   if (EMO.on && !(await emoOn())) { EMO.on = false; $('emobtn').setAttribute('aria-pressed', 'false'); }
   if (EMO.on) $('box').scrollIntoView({behavior:'smooth', block:'center'});
+});
+$('drumbtn').addEventListener('click', async () => {
+  DR.on = !DR.on; $('drumbtn').setAttribute('aria-pressed', DR.on); DR.prev = null;
+  if (DR.on && (source !== vid || !vid.srcObject)) { unlockAudio(); await begin(); }
+  if (DR.on && !(await drumsOn())) { DR.on = false; $('drumbtn').setAttribute('aria-pressed', 'false'); }
+  if (DR.on) $('box').scrollIntoView({behavior:'smooth', block:'center'});
 });
 function syncHandBtns(){ $('pianobtn').setAttribute('aria-pressed', HANDS.piano); $('marabtn').setAttribute('aria-pressed', HANDS.maracas); }
 
@@ -1161,7 +1272,7 @@ function draw(){
   g.fillText(st.sub, cx, cy + R + 26 * dpr);
   if (MUS.fams) { g.fillStyle = 'rgba(241,237,230,0.95)'; g.font = `italic 500 ${Math.round(18 * dpr)}px "Cormorant Garamond", Georgia, serif`;
     g.fillText(MUS.fams.map(x => FAM[x.f].label).join(' with ') + ' · ' + Math.round(MUS.bpm) + ' bpm', cx, cy - R - 16 * dpr); }
-  drawHands(performance.now()); drawEmotion();
+  drawHands(performance.now()); drawEmotion(); drawDrums(performance.now());
   // light meter and color swatches, bottom corners
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const bx = 18 * dpr, by = H - 22 * dpr, bw = Math.min(160 * dpr, W * 0.22);
