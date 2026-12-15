@@ -201,7 +201,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
     <div><h3>Motion</h3><p>Turn on Motion and it reads your whole body, hips included, and blends between seventeen ways of moving instead of snapping between a few. Twerking brings an 808 trap beat, a Latin hip sway brings a dembow groove, a slow sway brings soft brushes, bouncing brings a head-nod beat, headbanging brings rock drums with grit, voguing and jumping bring house, stomping brings a heavy krump beat and marching brings a march. Ballet brings strings and harp with no drums, flowing and stretching wash out into long notes, and spinning swirls. When your movement has a steady pulse, the song locks onto your tempo. Your hands sing in calm, open movement and step back to a whisper inside a groove. Stand back so your hips and legs are in view.</p></div>
     <div><h3>Body drums</h3><p>Turn on Body drums and your body becomes a drum kit. Stomp for a kick, jump and land for a crash, lift a knee for a tom, clap for a clap, nod for a hi-hat and sway your hips for a shaker. Swinging your arms moves air, louder the faster you swing and brighter the higher you reach. Hits snap onto the beat when they land close to it. Stand back so your feet are in view.</p></div>
-    <div><h3>Emotion</h3><p>Turn on Emotion and it reads your face and body together on five dials at once, from dark to bright, calm to charged, loose to tense, gentle to powerful and hard to soft. Those dials move smoothly, and they place you among thirty feelings, from euphoric, playful and sensual to tender, dreamy, nostalgic, lonely, nervous, defiant and furious, usually as a blend. The music follows the dials directly. Brightness picks major or minor and how open the chords are, energy sets the pace and busyness, tension adds bite and tremble, power adds weight and softness lengthens and warms the notes. The little map shows where you are and the path you have taken.</p></div>
+    <div><h3>Emotion</h3><p>Turn on Emotion and it reads your face and body together on five dials at once, from dark to bright, calm to charged, loose to tense, gentle to powerful and hard to soft. Those dials move smoothly, and they place you among thirty feelings, from euphoric, playful and sensual to tender, dreamy, nostalgic, lonely, nervous, defiant and furious, usually as a blend. The music follows the dials directly. Brightness picks major or minor and how open the chords are, energy sets the pace and busyness, tension adds bite and tremble, power adds weight and softness lengthens and warms the notes. The little map shows where you are and the path you have taken. And if it reads you as sensual, it drops into slow jam mode, a bedroom R&amp;B groove with sax, electric piano, finger snaps and a wah-wah guitar going chicka-wow.</p></div>
     <div><h3>Play along with your hands</h3><p>Turn on Air piano and a keyboard appears along the bottom. Hold your hands up like you are at a piano and tap your fingers down. Each fingertip plays the key below it, so you can play chords with both hands. Every key is in the song’s key, so there are no wrong notes. Turn on Air maracas and shake your hands, deeper on the left and brighter on the right.</p></div>
     <div><h3>Every color is a band</h3><p>Red is Fire, fast with plucked strings and a heartbeat. Orange is Warmth, swinging marimba and shaker. Yellow is Sun, bright celesta sparkles. Green is Garden, a lilting kalimba and woodblock. Blue is Ocean, slow rolling harp, waves and rain. Purple is Dream, glassy echoing notes. Grey is Stone, plain and still. A second color adds its own background sounds.</p></div>
     <div><h3>A real song</h3><p>Everything plays in time. Your color chooses the key and a chord progression of its own, and a melody grows from a short motif over four-bar phrases, coming home at the end of each one. Harp and bass keep the shape, the choir is the bed underneath.</p></div>
@@ -512,6 +512,7 @@ function onBar(time){
   let target = (f1.bpm + w2 * (f2 ? f2.bpm : 0)) / (1 + w2) + (st.L - 0.5) * 10 + st.M * 18 + CS.bpm;
   if (CS.follow > 0.2 && CS.fbpm) { let c = CS.fbpm; while (c > 124) c /= 2; while (c < 62) c *= 2; target += (c - target) * clamp(CS.follow * 1.3, 0, 1); }   // the song locks to the pulse of your moves
   CS.groove = CS.gcand;                                                                // grooves only change on the bar
+  target += (70 - target) * CS.sexy;                                                   // slow jams sit around 70
   if (MUS.drive && ref.bpm > 50) target = ref.bpm > 110 ? ref.bpm / 2 : ref.bpm;
   MUS.bpm += clamp((clamp(target, 48, 124) - MUS.bpm) * (CS.follow > 0.5 ? 0.8 : 0.5), -9, 9);           // glide, never jump
   planBar(time, pos);
@@ -586,22 +587,28 @@ function tickStep(time){
   if (s === 0) onBar(time);
   const c = st.chord; if (!c || !st.inst || !MUS.fams) return;
   const mo = CS.live.mo, P = FAM[MUS.fams[0].f], energy = MUS.drive ? ref.energy : Math.max(st.M, mo ? ramp(BF.E, 0.2, 4) * 0.5 : 0), sx = source === vid ? 1 - st.mx : st.mx, pan = clamp((sx - 0.5) * 1.2 + (mo ? BF.lean * 0.5 : 0), -0.9, 0.9);
-  const t = time + (s % 4 === 2 ? P.swing * sd : s % 2 === 1 ? P.swing * sd * 0.5 : 0);     // swing gives some bands a lilt
+  const jam = CS.sexy, sw = P.swing + (0.3 - P.swing) * jam;
+  const t = time + (s % 4 === 2 ? sw * sd : s % 2 === 1 ? sw * sd * 0.5 : 0);     // swing gives some bands a lilt; the slow jam swings hard
+  if (jam > 0.05) { routed(st.groove, () => JAM.beat(s, t, jam, MUS.bar)); routed(st.tex, () => JAM.band(s, t, jam, c, MUS.bar, sd)); }
+  const norm = 1 - jam;
   const bl = 1 - clamp(CS.b808 * (CS.groove === 'trap' ? 1.4 : 0), 0, 1);
-  if (bl > 0.05 && (s === 0 || (s === 8 && energy > 0.12))) bass(nearest(c.root, 36, 47, 41), t, (s === 0 ? 0.9 : 0.6) * bl, sd * 8);
+  if (norm > 0.3 && bl > 0.05 && (s === 0 || (s === 8 && energy > 0.12))) bass(nearest(c.root, 36, 47, 41), t, (s === 0 ? 0.9 : 0.6) * bl, sd * 8);
   // the band's lead instrument: faster when you move, slower when you are still
   const rate = clamp(P.rate * (energy > 0.22 ? 2 : energy < 0.04 ? 0.5 : 1), 0.5, 4), every = 4 / rate;
   const lead = CS.arp !== undefined && mo ? CS.arp : P.arp;
-  if (lead && s % every === 0) routed(st.tex, () => INST[lead](arpNote(P, s, c), t, (0.55 + 0.25 * st.L + 0.3 * energy) * (s % 4 === 0 ? 1 : 0.75) * (1 - 0.3 * CS.glvl), pan * 0.6));
+  if (norm > 0.5 && lead && s % every === 0) routed(st.tex, () => INST[lead](arpNote(P, s, c), t, (0.55 + 0.25 * st.L + 0.3 * energy) * (s % 4 === 0 ? 1 : 0.75) * (1 - 0.3 * CS.glvl), pan * 0.6));
   // background sounds from the leading color, and a touch from the second
   // background sounds from the colors; when a groove or your own drums are going, the color percussion steps aside
   const perc = ['heart', 'drum', 'shaker', 'wood'], quiet = CS.glvl > 0.25 || DR.on, hushE = CS.live.em ? clamp(0.4 + EMO.d[1], 0.4, 1.2) : 1;
-  routed(st.tex, () => {
+  if (norm > 0.5) routed(st.tex, () => {
     MUS.fams.forEach(({f, w}, i) => FAM[f].tex.forEach(x => { if (quiet && perc.includes(x)) return; if (i > 0 && (mo || CS.live.em)) return; TEX[x](s, t, clamp(w * (0.45 + energy * 1.2), 0, 1.2) * hushE, pan); }));
     if (CS.amb && CS.amblvl > 0.1) TEX[CS.amb](s, t, CS.amblvl, pan);                // one sound from the way you move
   });
-  if (CS.groove && CS.glvl > 0.08) routed(st.groove, () => GROOVES[CS.groove](s, t, CS.glvl, c, MUS.bar));
-  routed(st.mel, () => { for (const e of MUS.events) if (e.step * 2 === s) sing(e.midi, t, e.len * 2 * sd * CS.len, (e.strong ? 0.85 : 0.7) * (0.75 + 0.5 * energy), pan * 0.5, P.mel); });
+  if (norm > 0.5 && CS.groove && CS.glvl > 0.08) routed(st.groove, () => GROOVES[CS.groove](s, t, CS.glvl, c, MUS.bar));
+  routed(st.mel, () => { for (const e of MUS.events) if (e.step * 2 === s) {
+    if (jam > 0.5) JAM.sax((m => { while (m > 77) m -= 12; while (m < 58) m += 12; return m; })(e.midi), t, Math.max(sd * 2, e.len * 2 * sd * 1.3), e.strong ? 1 : 0.8, -0.15);   // the sax takes the melody
+    else sing(e.midi, t, e.len * 2 * sd * CS.len, (e.strong ? 0.85 : 0.7) * (0.75 + 0.5 * energy), pan * 0.5, P.mel);
+  } });
 }
 function bass(m, time, vel, dur){
   const g = ac.createGain(); tone('sine', mtof(m), time, dur + 2, g, 1); tone('triangle', mtof(m) * 2, time, dur + 2, g, 0.15);
@@ -969,6 +976,7 @@ function feelRead(now, dt){
   if (EMO.minor ? EMO.d[0] > 0.12 : EMO.d[0] < -0.15) EMO.minor = !EMO.minor;                      // the key's mode flips only on a clear change
   let sum = 0; const sc = Object.entries(FEELS).map(([n, f]) => { const d2 = f.reduce((a, x, i) => a + DIMW[i] * (x - EMO.d[i]) ** 2, 0), s = Math.exp(-d2 / 0.06); sum += s; return [n, s]; });
   EMO.top = sc.map(([n, s]) => [n, s / (sum || 1)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  EMO.sensual = (sc.find(x => x[0] === 'sensual')[1]) / (sum || 1);
   EMO.trail.push({v:EMO.d[0], a:EMO.d[1], t:now}); while (EMO.trail.length && now - EMO.trail[0].t > 4000) EMO.trail.shift();
 }
 function feelChord(minor){
@@ -991,7 +999,7 @@ function feelChord(minor){
 }
 
 // ---------- the conductor: one place that blends light, motion, feeling and what you play, so layers make room for each other ----------
-const CS = {bpm:0, dens:null, len:1, reg:0, wet:1, bright:0, trem:0, tremRate:4, grit:0, follow:0, fbpm:0, glvl:0, amb:null, amblvl:0, arp:undefined,
+const CS = {sexy:0, bpm:0, dens:null, len:1, reg:0, wet:1, bright:0, trem:0, tremRate:4, grit:0, follow:0, fbpm:0, glvl:0, amb:null, amblvl:0, arp:undefined,
             b808:0, texHush:1, melDuck:1, play:0, fast:false, groove:null, live:{mo:false, em:false}};
 window.__dbg = {BF, EMO, CS, st};
 const moLive = () => MO.on && performance.now() - BF.seen < 1200;
@@ -1032,6 +1040,8 @@ function conduct(dt){
   for (const x of ['bpm', 'len', 'reg', 'wet', 'bright', 'trem', 'tremRate', 'grit', 'follow', 'glvl', 'b808', 'texHush', 'melDuck']) CS[x] += (T[x] - CS[x]) * k;
   CS.dens = T.dens === null ? null : CS.dens === null ? T.dens : CS.dens + (T.dens - CS.dens) * k;
   if (T.fbpm) CS.fbpm = T.fbpm;
+  // slow jam mode fades in when the feeling reads sensual, and lingers a little after
+  CS.sexy += ((em && (EMO.sensual > 0.16 || (CS.sexy > 0.5 && EMO.sensual > 0.09)) ? 1 : 0) - CS.sexy) * ease(dt, 1.4);
   CS.amb = amb; CS.amblvl += ((amb ? clamp(ambW * 1.4, 0, 1) : 0) - CS.amblvl) * k; CS.arp = arp; CS.fast = fast; CS.live = {mo, em};
 }
 
@@ -1145,6 +1155,7 @@ function drawEmotion(){
   const x1 = W - 18 * dpr, y0 = 52 * dpr, live = emLive(), col = feelColor(EMO.d), [first, second, third] = EMO.top;
   g.textAlign = 'right'; g.font = `italic 500 ${Math.round(22 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = live ? col : 'rgba(241,237,230,0.6)';
   g.fillText(live && first ? 'Feeling ' + first[0] : 'Reading your feeling…', x1, y0);
+  if (CS.sexy > 0.3) { g.save(); g.globalAlpha = clamp(CS.sexy, 0, 1); g.fillStyle = '#ff6fb5'; g.font = `italic 600 ${Math.round(15 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.textAlign = 'center'; g.fillText('♥ slow jam mode ♥', W / 2, H - 16 * dpr); g.restore(); }
   g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.65)';
   if (live && second) g.fillText('a little ' + second[0] + (third && third[1] > 0.12 ? ', ' + third[0] : ''), x1, y0 + 16 * dpr);
   // a mood map: left is dark, right is bright, up is energy
@@ -1207,6 +1218,88 @@ function emoLoop(){
   }
   requestAnimationFrame(emoLoop);
 }
+
+// ---------- slow jam: when the feeling reads sensual, the song turns into an over-the-top bedroom R&B groove ----------
+const JAM = {
+  rhodes(m, t, vel, dur, pan){
+    // a bell-like electric piano: a tine that rings and fades into a warm body
+    const g = ac.createGain(), car = ac.createOscillator(), mod = ac.createOscillator(), mg = ac.createGain();
+    car.frequency.value = mtof(m); mod.frequency.value = mtof(m) * 7;
+    mg.gain.setValueAtTime(mtof(m) * 1.2, t); mg.gain.setTargetAtTime(0, t, 0.12);
+    mod.connect(mg); mg.connect(car.frequency); car.connect(g);
+    tone('sine', mtof(m) * 1.002, t, dur + 1.5, g, 0.6);
+    [car, mod].forEach(o => { o.start(t); o.stop(t + dur + 1.5); });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045 * vel, t + 0.008); g.gain.setTargetAtTime(0.02 * vel, t + 0.02, 0.4); g.gain.setTargetAtTime(0, t + dur, 0.35);
+    out(g, pan, 0.25);
+  },
+  sax(m, t, dur, vel, pan){
+    // a breathy, scooping tenor sax: slides up into the note, vibrato blooms as it holds
+    const f = mtof(m), g = ac.createGain(), lp = ac.createBiquadFilter(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), mix = ac.createGain();
+    lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(700, t); lp.frequency.linearRampToValueAtTime(1500 + vel * 900, t + 0.12); lp.frequency.setTargetAtTime(1100, t + 0.2, 0.4);
+    f1.type = 'peaking'; f1.frequency.value = 550; f1.gain.value = 8; f1.Q.value = 1.2; f2.type = 'peaking'; f2.frequency.value = 1500; f2.gain.value = 6; f2.Q.value = 1.5;
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), vib = ac.createOscillator(), vg = ac.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 4;
+    [o1, o2].forEach(o => { o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.09); });   // the scoop
+    vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(0, t + Math.min(0.25, dur * 0.4)); vg.gain.linearRampToValueAtTime(18, t + dur);
+    vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+    const m2 = ac.createGain(); m2.gain.value = 0.5; o1.connect(mix); o2.connect(m2); m2.connect(mix);
+    mix.connect(lp); lp.connect(f1); f1.connect(f2); f2.connect(g);
+    const br = ac.createBufferSource(), bf = ac.createBiquadFilter(), bg = ac.createGain();                        // breath
+    br.buffer = st.noise; br.loop = true; bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 1; bg.gain.value = 0.25; br.connect(bf); bf.connect(bg); bg.connect(g);
+    const end = t + dur + 0.6;
+    [o1, o2, vib].forEach(o => { o.start(t); o.stop(end); }); br.start(t, Math.random()); br.stop(end);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * vel, t + 0.06); g.gain.setTargetAtTime(0.04 * vel, t + 0.08, 0.3); g.gain.setTargetAtTime(0, t + dur, 0.12);
+    out(g, pan, 0.4);
+  },
+  wah(t, m, kind, vel, pan = 0.35){
+    // the wah-wah guitar: muted scratches go "chicka", ringing notes go "wow"
+    const bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = 6;
+    if (kind === 'scratch') {
+      const src = ac.createBufferSource(); src.buffer = st.noise; src.connect(bp);
+      bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(2000, t + 0.05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * vel, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.018);
+      src.start(t, Math.random()); src.stop(t + 0.12);
+    } else {
+      const long = kind === 'bow', o1 = tone('sawtooth', mtof(m), t, 0.9, bp, 0.6); tone('square', mtof(m) * 1.005, t, 0.9, bp, 0.4);
+      if (long) o1.frequency.setValueAtTime(mtof(m), t);
+      bp.frequency.setValueAtTime(380, t); bp.frequency.exponentialRampToValueAtTime(long ? 2300 : 1900, t + (long ? 0.22 : 0.09)); bp.frequency.exponentialRampToValueAtTime(500, t + (long ? 0.6 : 0.3));
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09 * vel, t + 0.01); g.gain.setTargetAtTime(0, t + (long ? 0.35 : 0.15), 0.1);
+    }
+    bp.connect(g); out(g, pan, 0.15);
+  },
+  bass(m, t, vel, dur, slideTo){
+    const g = ac.createGain(), o = tone('sine', mtof(m), t, dur + 1, g, 1); tone('triangle', mtof(m) * 2, t, dur + 1, g, 0.12);
+    if (slideTo !== undefined) { o.frequency.setValueAtTime(mtof(m), t + dur * 0.6); o.frequency.exponentialRampToValueAtTime(mtof(slideTo), t + dur); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.34 * vel, t + 0.02); g.gain.setTargetAtTime(0.22 * vel, t + 0.05, 0.3); g.gain.setTargetAtTime(0, t + dur, 0.08); out(g, 0, 0);
+  },
+  beat(s, t, v, bar){
+    if (s === 0 || s === 10 || (s === 7 && bar % 2)) { drumHit(t, 100, 42, 0.4 * v, 0.16, 0); pump(t, 0.15 * v); }
+    if (s === 4 || s === 12) { KIT.snap(t, 1.1 * v, -0.3); KIT.rim(t, 0.6 * v, 0.2); }                            // finger snaps on two and four
+    if (s % 2 === 0) KIT.hat(t, v * (s % 4 === 0 ? 0.55 : 0.35));
+    if (s === 14) KIT.ohat(t, 0.45 * v);
+    KIT.shake(t, 0.25 * v * (s % 2 ? 0.6 : 1));
+  },
+  band(s, t, v, c, bar, sd){
+    const pcs = c.q.tones.map(x => (c.root + x) % 12), root = nearest(c.root, 36, 47, 41);
+    // bass: slinky and syncopated, sliding up and back down
+    if (s === 0) JAM.bass(root, t, v, sd * 5);
+    if (s === 6) JAM.bass(root + 7, t, 0.8 * v, sd * 1, root + 12);
+    if (s === 8) JAM.bass(root + 12, t, 0.7 * v, sd * 2);
+    if (s === 10) JAM.bass(root, t, 0.9 * v, sd * 3);
+    if (s === 14) JAM.bass(root + (c.q.minor ? 10 : 11), t, 0.7 * v, sd * 2, root + 12);
+    // electric piano: lush stabs on the offbeats, a long chord every other bar
+    const voicing = pcs.slice(0, 4).map((pc, i) => nearest(pc, 55 + i * 3, 74, 60 + i * 4));
+    if ((s === 2 || s === 10) || (s === 0 && bar % 2 === 0)) voicing.forEach((m, i) => JAM.rhodes(m, t + i * 0.012, v * (s === 0 ? 1 : 0.8), s === 0 ? sd * 6 : sd * 2.5, -0.4 + i * 0.25));
+    // the wah guitar: bow ... chicka ... wow wow
+    const gm = nearest(pcs[0], 52, 64, 57), g5 = nearest(pcs[1] ?? pcs[0], 55, 67, 60), g3 = nearest(pcs[2] ?? pcs[0], 57, 69, 62);
+    if (s === 0 && bar % 2 === 0) JAM.wah(t, gm, 'bow', v);
+    if (s === 3 || s === 4 || s === 11) JAM.wah(t, 0, 'scratch', v);
+    if (s === 6) JAM.wah(t, g5, 'wow', v);
+    if (s === 8 && bar % 2 === 0) JAM.wah(t, g3, 'wow', 0.9 * v);
+    if (s === 12 && bar % 2 === 1) JAM.wah(t, g5, 'wow', 0.9 * v);
+    if (s === 14 && bar % 4 === 3) JAM.wah(t, gm + 12, 'bow', 0.8 * v);
+  }
+};
 
 // ---------- body drums: stomps, jumps, knees, claps, nods, hips and arm swings ----------
 const DR = {on:false, prev:null, prevT:0, foot:[{base:null, vy:0, last:0}, {base:null, vy:0, last:0}], air:false, knee:[false, false],
