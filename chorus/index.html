@@ -980,15 +980,26 @@ function feelRead(now, dt){
   EMO.sensual = (sc.find(x => x[0] === 'sensual')[1]) / (sum || 1);
   EMO.trail.push({v:EMO.d[0], a:EMO.d[1], t:now}); while (EMO.trail.length && now - EMO.trail[0].t > 4000) EMO.trail.shift();
 }
-function winkCheck(now){
-  // a wink: one eye shut while the other stays open, for a moment (a normal blink closes both)
-  const l = EMO.bs.eyeBlinkLeft || 0, r = EMO.bs.eyeBlinkRight || 0, one = Math.abs(l - r) > 0.4 && Math.max(l, r) > 0.5 && Math.min(l, r) < 0.35;
-  if (one) { if (!EMO.winkStart) EMO.winkStart = now; }
-  else {
-    const held = EMO.winkStart ? now - EMO.winkStart : 0; EMO.winkStart = 0;
-    if (held > 60 && held < 1200 && now - (EMO.winkT || 0) > 1500) wink(now);
+const EYES = [[33, 160, 158, 133, 153, 144], [362, 385, 387, 263, 373, 380]];
+function eyeOpen(F, e){
+  // eye height over eye width from the outline of the eye
+  const d = (a, b) => Math.hypot(F[a].x - F[b].x, F[a].y - F[b].y), [p1, p2, p3, p4, p5, p6] = EYES[e];
+  return (d(p2, p6) + d(p3, p5)) / (2 * d(p1, p4) || 1);
+}
+function winkCheck(now, F){
+  // how shut each eye is, from the blink scores and from the eye outline measured against your own open eyes
+  const bl = [EMO.bs.eyeBlinkLeft || 0, EMO.bs.eyeBlinkRight || 0], shut = bl.slice();
+  if (F && F.length > 400) for (let e = 0; e < 2; e++) {
+    const o = eyeOpen(F, e); EMO.eyeBase = EMO.eyeBase || [o, o];
+    EMO.eyeBase[e] = o > EMO.eyeBase[e] ? EMO.eyeBase[e] + (o - EMO.eyeBase[e]) * 0.3 : EMO.eyeBase[e] - EMO.eyeBase[e] * 0.0015;
+    shut[e] = Math.max(shut[e], ramp(1 - o / EMO.eyeBase[e], 0.2, 0.6));
   }
-  if (EMO.winkStart && now - EMO.winkStart > 120 && now - (EMO.winkT || 0) > 1500 && now - EMO.winkStart < 1200) wink(now);   // react while the eye is still shut
+  EMO.shut = shut;
+  const diff = shut[0] - shut[1];
+  const one = Math.max(...shut) > 0.5 && Math.min(...shut) < 0.45 && Math.abs(diff - (EMO.asym || 0)) > 0.3;
+  if (!one) EMO.asym = (EMO.asym || 0) + (diff - (EMO.asym || 0)) * 0.02;          // some faces are a little lopsided; learn yours
+  if (one) EMO.winkFrames = (EMO.winkFrames || 0) + 1; else EMO.winkFrames = 0;
+  if (EMO.winkFrames >= 1 && Math.min(...shut) < 0.45 && now - (EMO.winkT || 0) > 1200) wink(now);
 }
 function wink(now){
   EMO.winkT = now; EMO.winks = (EMO.winks || 0) + 1;
@@ -1177,6 +1188,14 @@ function drawEmotion(){
   const x1 = W - 18 * dpr, y0 = 52 * dpr, live = emLive(), col = feelColor(EMO.d), [first, second, third] = EMO.top;
   g.textAlign = 'right'; g.font = `italic 500 ${Math.round(22 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = live ? col : 'rgba(241,237,230,0.6)';
   g.fillText(live && first ? 'Feeling ' + first[0] : 'Reading your feeling…', x1, y0);
+  { const ex = x1 - 150 * dpr, ey = y0 + 30 * dpr, seen = performance.now() - EMO.faceT < 1500, sh = EMO.shut || [0, 0];
+    g.save(); g.textAlign = 'right'; g.font = `500 ${10 * dpr}px Inter, sans-serif`;
+    if (seen) { [1, 0].forEach((e, i) => { const cx = ex + i * 22 * dpr, open = 1 - clamp(sh[e], 0, 1);   // mirrored, like a mirror
+        g.strokeStyle = 'rgba(241,237,230,0.75)'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.ellipse(cx, ey, 8 * dpr, Math.max(0.6, 5 * open) * dpr, 0, 0, Math.PI * 2); g.stroke();
+        if (open > 0.3) { g.fillStyle = 'rgba(241,237,230,0.75)'; g.beginPath(); g.arc(cx, ey, 2.2 * dpr, 0, Math.PI * 2); g.fill(); } });
+      g.fillStyle = 'rgba(241,237,230,0.5)'; g.fillText('your eyes', ex - 12 * dpr, ey + 3 * dpr); }
+    else { g.fillStyle = 'rgba(241,237,230,0.55)'; g.fillText(EMO.face ? 'can\u2019t see your face, come a bit closer' : 'face tracking didn\u2019t load', x1 - 100 * dpr, ey + 3 * dpr); }
+    g.restore(); }
   if (EMO.winkT && performance.now() - EMO.winkT < 1500) { const a = 1 - (performance.now() - EMO.winkT) / 1500; g.save(); g.globalAlpha = a; g.fillStyle = '#ff6fb5'; g.textAlign = 'center'; g.font = `italic 600 ${Math.round((34 + 20 * (1 - a)) * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillText('😉 wink', W / 2, H * 0.3); g.restore(); }
   if (CS.sexy > 0.3) { g.save(); g.globalAlpha = clamp(CS.sexy, 0, 1); g.fillStyle = '#ff6fb5'; g.font = `italic 600 ${Math.round(15 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.textAlign = 'center'; g.fillText('♥ slow jam mode ♥', W / 2, H - 16 * dpr); g.restore(); }
   g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.65)';
@@ -1203,7 +1222,7 @@ async function loadBodyModels(needFace){
   const v = await mpVision(), fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
   const make = async (cls, url, extra) => { try { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'GPU'}, runningMode:'VIDEO', ...extra}); } catch (e) { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'CPU'}, runningMode:'VIDEO', ...extra}); } };
   if (!EMO.pose) EMO.pose = await make(v.PoseLandmarker, POSE_MODEL, {numPoses:1, minPoseDetectionConfidence:0.5, minTrackingConfidence:0.5});
-  if (needFace && !EMO.face) { try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:1, outputFaceBlendshapes:true}); } catch (e) { console.warn('face tracking unavailable', e); } }
+  if (needFace && !EMO.face) { try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:1, outputFaceBlendshapes:true, minFaceDetectionConfidence:0.3, minFacePresenceConfidence:0.3, minTrackingConfidence:0.3}); } catch (e) { console.warn('face tracking unavailable', e); } }
 }
 function startBody(){ if (!EMO.running) { EMO.running = true; requestAnimationFrame(emoLoop); } }
 async function emoOn(){
@@ -1227,10 +1246,10 @@ function emoLoop(){
   if (vid.readyState >= 2) {
     const now = performance.now();
     try {
-      if (EMO.on && EMO.face && EMO.frame++ % 3 === 2) {     // the face every third frame, the body the rest
+      if (EMO.on && EMO.face && EMO.frame++ % 2 === 1) {     // the face every other frame, the body the rest
         const ts = Math.max(now, EMO.tsF + 1); EMO.tsF = ts;
         const r = EMO.face.detectForVideo(vid, ts), b = r.faceBlendshapes && r.faceBlendshapes[0];
-        if (b) { EMO.bs = Object.fromEntries(b.categories.map(c => [c.categoryName, c.score])); EMO.faceT = now; winkCheck(now); }
+        if (b) { EMO.bs = Object.fromEntries(b.categories.map(c => [c.categoryName, c.score])); EMO.faceT = now; winkCheck(now, r.faceLandmarks && r.faceLandmarks[0]); }
       } else if (EMO.pose) {
         const ts = Math.max(now, EMO.tsP + 1); EMO.tsP = ts;
         const r = EMO.pose.detectForVideo(vid, ts), L = r.landmarks && r.landmarks[0];
