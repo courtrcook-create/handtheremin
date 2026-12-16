@@ -37,6 +37,7 @@ header a{color:var(--ink)}
 @media(max-width:700px){.stage{aspect-ratio:auto;height:70vh}}
 #stage{display:block;width:100%;height:100%}
 #vid{display:none}
+.viewbtn{position:absolute;bottom:14px;right:14px;z-index:3;background:#0e0d10cc;backdrop-filter:blur(8px);border:1px solid var(--rule);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;cursor:pointer}
 .onstage{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:3}
 .onstage button{background:#0e0d10cc;backdrop-filter:blur(8px);border:1px solid var(--rule);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;cursor:pointer}
 .onstage button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -97,6 +98,7 @@ header a{color:var(--ink)}
     <video id="vid" playsinline muted></video>
     <div class="pill" id="status">Press begin to hear the light</div>
     <div class="recdot" id="recdot" hidden>REC 0:00</div>
+    <button class="viewbtn" id="viewbtn" hidden>Dreamy view</button>
     <div class="gate" id="gate">
       <div>
         <svg width="120" height="120" viewBox="-60 -60 120 120" aria-hidden="true">
@@ -230,7 +232,7 @@ const rootOf = bin => (2 + 7 * bin) % 12;            // red = D, then around the
 const VOW = {oo:[320, 800, 2400], oh:[500, 900, 2450], ah:[760, 1220, 2700]};
 
 let W = 0, H = 0, dpr = 1, source = null, ac, bus, wet, dry, analyser, parts = [], drone, still = null;
-const st = {vol:0.75, space:0.6, hold:0.6, L:0.5, S:0.3, M:0, hist:new Array(12).fill(0), cols:new Array(12).fill(0).map(() => [0, 0, 0]),
+const st = {view:'me', vol:0.75, space:0.6, hold:0.6, L:0.5, S:0.3, M:0, hist:new Array(12).fill(0), cols:new Array(12).fill(0).map(() => [0, 0, 0]),
             chord:null, pending:null, pendingT:0, top:[], label:'', sub:'', Mslow:0, mx:0.5, my:0.5, mhue:0, bloom:0, lastAcc:0, rings:[], keyc:null, degree:0, lastProg:0, nextArp:0, arpI:0};
 let prevLuma = null;
 const ref = {on:false, kind:'', inf:0.7, an:null, songOut:null, mediaSrc:null, chroma:new Float32Array(12), fast:new Float32Array(12), prevSpec:null,
@@ -768,7 +770,7 @@ const BF = {f:null, prev:null, prevT:0, R:null, seen:0, hist:[], frame:0,
   bend:0, kneeBend:0, ext:0, reach:0, spread:0, upright:1, lean:0, low:0, releve:0, spin:0, jump:0, headDrop:0,
   rhythm:0, rbpm:0, march:0, cadence:0, steps:[], kneeUp:[false, false], kneeBase:[null, null],
   torsoBase:null, hipBase:null, ankBase:null, headBase:null, air:false, side:0, flips:[], path:[[], []], P:null, w:{}};
-function oscOf(key, now, win){
+function oscOf(key, now, win, BF){
   // how fast and how far one signal swings back and forth over the last moment
   const h = BF.hist.filter(s => now - s.t < win); if (h.length < 8) return {f:0, a:0};
   const m = h.reduce((a, s) => a + s[key], 0) / h.length, d = h.map(s => s[key] - m);
@@ -777,7 +779,7 @@ function oscOf(key, now, win){
   const span = (h[h.length - 1].t - h[0].t) / 1000;
   return {f:span > 0.5 ? n / 2 / span : 0, a:amp};
 }
-function rhythmOf(now){
+function rhythmOf(now, BF){
   // does the movement repeat with a steady pulse, and how fast
   const h = BF.hist; if (!h.length || now - h[0].t < 2400) return null;
   const N = 60, t0 = now - 3000, xs = []; let j = 0;
@@ -794,7 +796,7 @@ function angleAt(P, a, b, c){
   const v1 = {x:P[a].x - P[b].x, y:P[a].y - P[b].y}, v2 = {x:P[c].x - P[b].x, y:P[c].y - P[b].y};
   const d = Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1; return Math.acos(clamp((v1.x * v2.x + v1.y * v2.y) / d, -1, 1)) * 180 / Math.PI;
 }
-function bodyRead(raw, now){
+function bodyRead(raw, now, BF){
   if (!BF.f) BF.f = raw.map(() => [oneEuro(1.4, 0.6), oneEuro(1.4, 0.6)]);
   const P = raw.map((p, i) => ({x:BF.f[i][0](p.x, now), y:BF.f[i][1](p.y, now), v:p.v ?? 1}));
   const vis = i => P[i].v > 0.45, mid = (a, b) => ({x:(P[a].x + P[b].x) / 2, y:(P[a].y + P[b].y) / 2});
@@ -878,16 +880,16 @@ function bodyRead(raw, now){
   BF.hist.push({t:now, hx:hipRel.x / R, hy:hipRel.y / R, by:(sh.y + hp.y) / 2 / R, tilt:(P[11].y - P[12].y) / (shW || 0.05), hd:head, e:top});
   while (BF.hist.length && now - BF.hist[0].t > 3200) BF.hist.shift();
   if (BF.frame++ % 3 === 0) {
-    const hx = oscOf('hx', now, 2000), hy = oscOf('hy', now, 1500), by = oscOf('by', now, 2000), tl = oscOf('tilt', now, 1200), hd = oscOf('hd', now, 1500), kq = ease(dt * 3, 0.5);
+    const hx = oscOf('hx', now, 2000, BF), hy = oscOf('hy', now, 1500, BF), by = oscOf('by', now, 2000, BF), tl = oscOf('tilt', now, 1200, BF), hd = oscOf('hd', now, 1500, BF), kq = ease(dt * 3, 0.5);
     BF.hipFx += (hx.f - BF.hipFx) * kq; BF.hipAx += (hx.a - BF.hipAx) * kq; BF.hipFy += (hy.f - BF.hipFy) * kq; BF.hipAy += (hy.a - BF.hipAy) * kq;
     BF.bounceF += (by.f - BF.bounceF) * kq; BF.bounceA += (by.a - BF.bounceA) * kq; BF.shimF += (tl.f - BF.shimF) * kq; BF.shimA += (tl.a - BF.shimA) * kq;
     BF.headF += (hd.f - BF.headF) * kq; BF.headA += (hd.a - BF.headA) * kq;
-    const rh = rhythmOf(now);
+    const rh = rhythmOf(now, BF);
     if (rh) { const c = rh.conf * ramp(BF.E, 0.12, 0.5); BF.rhythm += (c - BF.rhythm) * kq; if (c > 0.35) BF.rbpm = BF.rbpm ? BF.rbpm + (rh.bpm - BF.rbpm) * 0.3 : rh.bpm; }
   }
   BF.prev = cur;
-  styleRead(dt);
-  if (EMO.on) feelRead(now, dt);
+  styleRead(dt, BF);
+  if (EMO.on) feelRead(now, dt, BF);
 }
 
 // ---------- motion: many ways of moving, blended, each with its own sound ----------
@@ -911,7 +913,8 @@ const STY = {
   dance:   {label:'Dancing',           col:'#ef7a5c', groove:'house',   amb:'sparkle', bpm:10,  dens:1.6, len:0.8, reg:0,  wet:0.95, bright:0.1,   arp:'kalimba', follow:1}
 };
 Object.keys(STY).forEach(k => { BF.w[k] = k === 'still' ? 1 : 0; });
-function styleRead(dt){
+const BODY0 = JSON.stringify(BF), newBody = () => JSON.parse(BODY0);   // each person gets their own fresh copy
+function styleRead(dt, BF){
   const B = BF, E = B.E, moving = ramp(E, 0.05, 0.2), hipMove = ramp(B.hipAx + B.hipAy, 0.015, 0.05), hipIso = ramp(B.hipIso, 1, 2.2), body = ramp(B.torso + B.legs + B.hips + B.shAbs * 0.7, 0.08, 0.45);
   const lift = clamp(0.55 * ramp(B.reach, 0, 0.8) + 0.7 * B.releve + 0.5 * B.spin + 0.25 * ramp(B.spread, 0.45, 0.8), 0, 1);   // arms raised, up on the toes, turning
   const S = {
@@ -959,8 +962,8 @@ function feelColor(d){
   if (t > 0.6 && p < 0.4 && v < 0) h = 275;                                                      // fear and anxiety read violet
   return `hsl(${Math.round(h)}, ${Math.round(55 + 25 * a)}%, ${Math.round(58 + 8 * v)}%)`;
 }
-function feelRead(now, dt){
-  const fresh = now - EMO.faceT < 700, Bs = n => fresh ? (EMO.bs[n] || 0) : 0, B = BF, act = ramp(B.E, 0.04, 1.2);
+function feelRead(now, dt, BF){
+  const fresh = now - (BF.faceT || 0) < 700, Bs = n => fresh ? ((BF.bs || {})[n] || 0) : 0, B = BF, act = ramp(B.E, 0.04, 1.2);
   const smile = (Bs('mouthSmileLeft') + Bs('mouthSmileRight')) / 2, frown = (Bs('mouthFrownLeft') + Bs('mouthFrownRight')) / 2;
   const browDown = (Bs('browDownLeft') + Bs('browDownRight')) / 2, browUp = Bs('browInnerUp'), eyeWide = (Bs('eyeWideLeft') + Bs('eyeWideRight')) / 2;
   const blink = (Bs('eyeBlinkLeft') + Bs('eyeBlinkRight')) / 2, cheek = (Bs('cheekSquintLeft') + Bs('cheekSquintRight')) / 2, jaw = Bs('jawOpen');
@@ -977,11 +980,22 @@ function feelRead(now, dt){
   ];
   if (winkOn()) { const w = 0.75 * clamp(1 - (now - EMO.winkT - 12000) / 8000, 0, 1); for (let i = 0; i < 5; i++) tgt[i] += (FEELS.sensual[i] - tgt[i]) * w; }
   const k = ease(dt, 1.1);
-  EMO.d = EMO.d.map((x, i) => x + (tgt[i] - x) * k);
+  BF.ed = (BF.ed || EMO.d.slice()).map((x, i) => x + (tgt[i] - x) * k);
+}
+function feelScores(d){
+  let sum = 0; const sc = Object.entries(FEELS).map(([n, f]) => { const d2 = f.reduce((a, x, i) => a + DIMW[i] * (x - d[i]) ** 2, 0), s = Math.exp(-d2 / 0.06); sum += s; return [n, s / 1]; });
+  return sc.map(([n, s]) => [n, s / (sum || 1)]).sort((a, b) => b[1] - a[1]);
+}
+function feelGroup(now){
+  // everyone's feelings blend into one; whoever is moving more counts a little more
+  const ps = PEOPLE.filter(p => p.B.ed && now - p.seen < 800); if (!ps.length) return;
+  let ws = 0; const d = [0, 0, 0, 0, 0];
+  ps.forEach(p => { const w = 0.4 + p.B.E; ws += w; p.B.ed.forEach((x, i) => d[i] += x * w); p.feel = feelScores(p.B.ed)[0][0]; });
+  EMO.d = d.map(x => x / ws);
   if (EMO.minor ? EMO.d[0] > 0.12 : EMO.d[0] < -0.15) EMO.minor = !EMO.minor;                      // the key's mode flips only on a clear change
-  let sum = 0; const sc = Object.entries(FEELS).map(([n, f]) => { const d2 = f.reduce((a, x, i) => a + DIMW[i] * (x - EMO.d[i]) ** 2, 0), s = Math.exp(-d2 / 0.06); sum += s; return [n, s]; });
-  EMO.top = sc.map(([n, s]) => [n, s / (sum || 1)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  EMO.sensual = (sc.find(x => x[0] === 'sensual')[1]) / (sum || 1);
+  const sc = feelScores(EMO.d);
+  EMO.top = sc.slice(0, 3);
+  EMO.sensual = Math.max(sc.find(x => x[0] === 'sensual')[1], ...ps.map(p => feelScores(p.B.ed).find(x => x[0] === 'sensual')[1] * (ps.length > 1 ? 0.9 : 1)));   // anyone looking sensual can start the slow jam
   EMO.trail.push({v:EMO.d[0], a:EMO.d[1], t:now}); while (EMO.trail.length && now - EMO.trail[0].t > 4000) EMO.trail.shift();
 }
 const EYES = [[33, 160, 158, 133, 153, 144], [362, 385, 387, 263, 373, 380]];
@@ -990,20 +1004,20 @@ function eyeOpen(F, e){
   const d = (a, b) => Math.hypot(F[a].x - F[b].x, F[a].y - F[b].y), [p1, p2, p3, p4, p5, p6] = EYES[e];
   return (d(p2, p6) + d(p3, p5)) / (2 * d(p1, p4) || 1);
 }
-function winkCheck(now, F){
+function winkCheck(now, F, bs, S){
   // how shut each eye is, from the blink scores and from the eye outline measured against your own open eyes
-  const bl = [EMO.bs.eyeBlinkLeft || 0, EMO.bs.eyeBlinkRight || 0], shut = bl.slice();
+  const bl = [bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0], shut = bl.slice();
   if (F && F.length > 400) for (let e = 0; e < 2; e++) {
-    const o = eyeOpen(F, e); EMO.eyeBase = EMO.eyeBase || [o, o];
-    EMO.eyeBase[e] = o > EMO.eyeBase[e] ? EMO.eyeBase[e] + (o - EMO.eyeBase[e]) * 0.3 : EMO.eyeBase[e] - EMO.eyeBase[e] * 0.0015;
-    shut[e] = Math.max(shut[e], ramp(1 - o / EMO.eyeBase[e], 0.2, 0.6));
+    const o = eyeOpen(F, e); S.eyeBase = S.eyeBase || [o, o];
+    S.eyeBase[e] = o > S.eyeBase[e] ? S.eyeBase[e] + (o - S.eyeBase[e]) * 0.3 : S.eyeBase[e] - S.eyeBase[e] * 0.0015;
+    shut[e] = Math.max(shut[e], ramp(1 - o / S.eyeBase[e], 0.2, 0.6));
   }
   EMO.shut = shut;
   const diff = shut[0] - shut[1];
-  const one = Math.max(...shut) > 0.5 && Math.min(...shut) < 0.45 && Math.abs(diff - (EMO.asym || 0)) > 0.3;
-  if (!one) EMO.asym = (EMO.asym || 0) + (diff - (EMO.asym || 0)) * 0.02;          // some faces are a little lopsided; learn yours
-  if (one) EMO.winkFrames = (EMO.winkFrames || 0) + 1; else EMO.winkFrames = 0;
-  if (EMO.winkFrames >= 1 && Math.min(...shut) < 0.45 && now - (EMO.winkT || 0) > 1200) wink(now);
+  const one = Math.max(...shut) > 0.5 && Math.min(...shut) < 0.45 && Math.abs(diff - (S.asym || 0)) > 0.3;
+  if (!one) S.asym = (S.asym || 0) + (diff - (S.asym || 0)) * 0.02;          // some faces are a little lopsided; learn yours
+  if (one) S.winkFrames = (S.winkFrames || 0) + 1; else S.winkFrames = 0;
+  if (S.winkFrames >= 1 && Math.min(...shut) < 0.45 && now - (EMO.winkT || 0) > 1200) wink(now);
 }
 function wink(now){
   EMO.winkT = now; EMO.winks = (EMO.winks || 0) + 1;
@@ -1038,7 +1052,7 @@ function feelChord(minor){
 // ---------- the conductor: one place that blends light, motion, feeling and what you play, so layers make room for each other ----------
 const CS = {sexy:0, bpm:0, dens:null, len:1, reg:0, wet:1, bright:0, trem:0, tremRate:4, grit:0, follow:0, fbpm:0, glvl:0, amb:null, amblvl:0, arp:undefined,
             b808:0, texHush:1, melDuck:1, play:0, fast:false, groove:null, live:{mo:false, em:false}};
-window.__dbg = {BF, EMO, CS, st, ref};
+window.__dbg = {BF, EMO, CS, st, ref, PEOPLE: () => PEOPLE};
 const moLive = () => MO.on && performance.now() - BF.seen < 1200;
 const emLive = () => EMO.on && performance.now() - BF.seen < 1500;
 function conduct(dt){
@@ -1124,47 +1138,88 @@ const GROOVES = {
 
 // ---------- the hands sing when Motion is on ----------
 const MO = {on:false, hv:null, hvLvl:0, trails:{}};
-function handVoices(){
-  if (MO.hv || !ac) return;
-  MO.hv = [0, 1].map(i => {
+function handVoices(p, pan0){
+  if (p.hv || !ac) return;
+  p.hv = [0, 1].map(i => {
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g2 = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
     o1.type = 'sine'; o2.type = 'triangle'; o2.detune.value = 1200 + (i ? 6 : -6); f.type = 'lowpass'; f.Q.value = 1; f.frequency.value = 1200; g2.gain.value = 0;
-    vib.frequency.value = 4.6 + i * 0.5; vg.gain.value = 9; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+    vib.frequency.value = 4.6 + i * 0.5 + p.id % 3 * 0.3; vg.gain.value = 9; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
     const m2 = ac.createGain(); m2.gain.value = 0.25; o1.connect(f); o2.connect(m2); m2.connect(f); f.connect(g2);
-    routed(st.play, () => out(g2, i ? 0.45 : -0.45, 0.45)); [o1, o2, vib].forEach(o => o.start());
+    routed(st.play, () => out(g2, clamp(pan0 + (i ? 0.3 : -0.3), -0.9, 0.9), 0.45)); [o1, o2, vib].forEach(o => o.start());
     return {o1, o2, vib, f, g:g2, midi:null, lvl:0};
   });
 }
-function handVoicesOff(){ if (!MO.hv) return; const t = ac.currentTime; MO.hv.forEach(h => { h.g.gain.setTargetAtTime(0, t, 0.15); [h.o1, h.o2, h.vib].forEach(o => { try { o.stop(t + 0.8); } catch (e) {} }); }); MO.hv = null; MO.hvLvl = 0; }
-function motionSing(now){
-  const P = BF.P, pv = BF.prev && BF.prev.P; if (!P || !ac) return;
-  handVoices();
-  const chord = st.chord, key = MUS.key || st.keyc, t = ac.currentTime, w = BF.w, R = BF.R || 0.2;
+function voicesOff(p){ if (!p.hv) return; const t = ac.currentTime; p.hv.forEach(h => { h.g.gain.setTargetAtTime(0, t, 0.15); [h.o1, h.o2, h.vib].forEach(o => { try { o.stop(t + 0.8); } catch (e) {} }); }); p.hv = null; p.hvLvl = 0; }
+function handVoicesOff(){ PEOPLE.forEach(voicesOff); MO.hvLvl = 0; }
+function motionSing(now, p, idx){
+  const B = p.B, P = B.P; if (!P || !ac) return;
+  if (idx > 2) { voicesOff(p); return; }                                                   // up to three people sing with their hands
+  handVoices(p, (p.c.x - 0.5) * 1.2);
+  const chord = st.chord, key = MUS.key || st.keyc, t = ac.currentTime, w = B.w, R = B.R || 0.2;
   // the hands sing most in calm, open movement; in a groove they step back to a whisper
   const room = clamp(w.hands + w.flow + w.ballet + w.stretch + w.still * 0.5 + w.spin * 0.5, 0, 1) * 0.8 + 0.2;
-  const glide = w.flow + w.ballet > 0.4 ? 0.16 : 0.07;
+  const glide = w.flow + w.ballet > 0.4 ? 0.16 : 0.07, lo = 64 - idx * 5;               // each person sings in a slightly different range
   let tot = 0;
   [16, 15].forEach((wi, i) => {
-    const h = MO.hv[i]; if (P[wi].v < 0.45 || !key || !chord) { h.g.gain.setTargetAtTime(0, t, 0.2); return; }
+    const h = p.hv[i]; if (P[wi].v < 0.45 || !key || !chord) { h.g.gain.setTargetAtTime(0, t, 0.2); return; }
     const v = h.prevP ? Math.hypot(P[wi].x - h.prevP.x, P[wi].y - h.prevP.y) / Math.max(0.016, (now - h.prevT) / 1000) / R : 0; h.prevP = {x:P[wi].x, y:P[wi].y}; h.prevT = now;
-    const pcs = chord.q.tones.map(x => (chord.root + x) % 12), pool = []; for (let m = 64; m <= 88; m++) if (pcs.includes(m % 12)) pool.push(m);   // chord tones only, so it never clashes
-    const want = 88 - clamp(P[wi].y, 0, 1) * 24;
+    const pcs = chord.q.tones.map(x => (chord.root + x) % 12), pool = []; for (let m = lo; m <= lo + 24; m++) if (pcs.includes(m % 12)) pool.push(m);   // chord tones only, so it never clashes
+    const want = lo + 24 - clamp(P[wi].y, 0, 1) * 24;
     let m = pool[0]; for (const x of pool) if (Math.abs(x - want) < Math.abs(m - want)) m = x;
     if (h.midi !== null && pool.includes(h.midi) && Math.abs(want - h.midi) < 1.5) m = h.midi;
     if (m !== h.midi) { h.midi = m; h.o1.frequency.setTargetAtTime(mtof(m), t, glide); h.o2.frequency.setTargetAtTime(mtof(m), t, glide); }
     h.f.frequency.setTargetAtTime(700 + clamp(Math.abs(P[wi].x - 0.5) * 2, 0, 1) * 2000, t, 0.1);
-    h.lvl += ((clamp((v - 0.5) / 3, 0, 1) * 0.06 * room) - h.lvl) * 0.2; tot += h.lvl;
+    h.lvl += ((clamp((v - 0.5) / 3, 0, 1) * 0.06 * room / Math.sqrt(Math.max(1, BF.count || 1))) - h.lvl) * 0.2; tot += h.lvl;
     h.g.gain.setTargetAtTime(h.lvl, t, 0.12);
   });
-  MO.hvLvl = tot;
-  [0, 15, 16, 23, 24, 27, 28].forEach(j => { if (P[j].v < 0.45) return; const tr = MO.trails[j] = MO.trails[j] || []; tr.push({x:P[j].x, y:P[j].y, t:now}); while (tr.length && now - tr[0].t > 900) tr.shift(); });
+  p.hvLvl = tot;
+  [0, 15, 16, 23, 24, 27, 28].forEach(j => { if (P[j].v < 0.45) return; const key2 = p.id + ':' + j, tr = MO.trails[key2] = MO.trails[key2] || []; tr.push({x:P[j].x, y:P[j].y, t:now}); while (tr.length && now - tr[0].t > 900) tr.shift(); });
+}
+// ---------- several people at once: each body is followed on its own, then everyone is blended into one song ----------
+const PEOPLE = []; let PID = 0;
+const newDrum = () => ({prev:null, prevT:0, foot:[{base:null, vy:0, last:0}, {base:null, vy:0, last:0}], air:false, knee:[false, false], clapD:null, clapMax:0, clapT:0, nod:{v:0, peak:0}, hip:{v:0, peak:0}, lastNod:0, lastShake:0, wl:[0, 0], wf:[800, 800]});
+function trackPeople(Ls, now){
+  const center = P => ({x:(P[11].x + P[12].x + P[23].x + P[24].x) / 4, y:(P[11].y + P[12].y + P[23].y + P[24].y) / 4});
+  // match each body we see to the person it was a moment ago (nearest first)
+  const pairs = [], mL = new Map(), mP = new Set();
+  Ls.forEach((P, i) => { const c = center(P); PEOPLE.forEach((p, j) => pairs.push([Math.hypot(c.x - p.c.x, c.y - p.c.y), i, j])); });
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [d, i, j] of pairs) { if (d > 0.3 || mL.has(i) || mP.has(j)) continue; mL.set(i, PEOPLE[j]); mP.add(j); }
+  Ls.forEach((P, i) => {
+    let p = mL.get(i);
+    if (!p) { p = {id:PID++, B:newBody(), D:newDrum(), hv:null, hvLvl:0}; PEOPLE.push(p); }
+    p.c = center(P); p.seen = now;
+    bodyRead(P, now, p.B);
+    if (DR.on) routed(st.groove, () => drums(P, now, p.D));
+  });
+  for (let j = PEOPLE.length - 1; j >= 0; j--) if (now - PEOPLE[j].seen > 1500) { voicesOff(PEOPLE[j]); PEOPLE.splice(j, 1); }
+  groupRead(now);
+  if (MO.on) { const live = PEOPLE.filter(p => p.seen === now); live.forEach((p, i) => motionSing(now, p, i)); MO.hvLvl = live.reduce((a, p) => a + (p.hvLvl || 0), 0); }
+  if (DR.on && DR.wh) [0, 1].forEach(k => {                                                // arm swooshes: the fastest arm in the room
+    const ps = PEOPLE.filter(p => p.seen === now), lvl = Math.max(0, ...ps.map(p => p.D.wl[k])), lead = ps.find(p => p.D.wl[k] === lvl);
+    DR.wh[k].g.gain.setTargetAtTime(lvl, ac.currentTime, 0.05); if (lead) DR.wh[k].f.frequency.setTargetAtTime(lead.D.wf[k], ac.currentTime, 0.05);
+  });
+}
+function groupRead(now){
+  const ps = PEOPLE.filter(p => now - p.seen < 500); if (!ps.length) return;
+  BF.seen = now; BF.count = ps.length;
+  const most = k => ps.reduce((a, b) => b.B[k] > a.B[k] ? b : a), lead = most('E');
+  for (const k of ['E', 'rhythm', 'march', 'jump', 'spin', 'strong']) BF[k] = Math.max(...ps.map(p => p.B[k]));
+  for (const k of ['reach', 'spread', 'lean', 'low', 'smooth', 'sudden', 'arms', 'legs', 'hips', 'hipAx', 'hipAy', 'headDrop', 'upright', 'direct', 'R']) BF[k] = lead.B[k];
+  BF.rbpm = most('rhythm').B.rbpm; BF.cadence = most('march').B.cadence; BF.P = lead.B.P;
+  // the group's way of moving: everyone's styles together, busier people counting a bit more
+  let ws = 0; for (const k in BF.w) BF.w[k] = 0;
+  ps.forEach(p => { const w = 0.3 + p.B.E; ws += w; for (const k in p.B.w) BF.w[k] += p.B.w[k] * w; });
+  for (const k in BF.w) BF.w[k] /= ws;
+  if (EMO.on) feelGroup(now);
 }
 function drawMotion(now){
   if (!MO.on) return;
   const top = styleTop(), s = moLive() ? top[0][0] : null, col = s ? STY[s].col : '#f1ede6';
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const j in MO.trails) {
-    const tr = MO.trails[j].filter(p => now - p.t < 900), big = j === '15' || j === '16', hip = j === '23' || j === '24';
+    const jj = j.split(':')[1], tr = MO.trails[j].filter(p => now - p.t < 900), big = jj === '15' || jj === '16', hip = jj === '23' || jj === '24';
+    if (!tr.length) { delete MO.trails[j]; continue; }
     for (let i = 1; i < tr.length; i++) {
       const a = 1 - (now - tr[i].t) / 900;
       g.strokeStyle = col; g.globalAlpha = a * (hip ? 0.9 : 0.7); g.lineWidth = (big ? 7 : hip ? 6 : 4) * dpr * a + dpr;
@@ -1174,7 +1229,7 @@ function drawMotion(now){
   g.globalAlpha = 1;
   const x0 = 18 * dpr, y0 = 84 * dpr, bw = 80 * dpr;
   g.textAlign = 'left'; g.font = `italic 500 ${Math.round(22 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = col;
-  let title = s ? STY[s].label : 'Watching you move…';
+  let title = s ? (BF.count > 1 ? BF.count + ' people · ' : '') + STY[s].label : 'Watching you move…';
   if (s === 'march') title += ' · ' + Math.round(BF.cadence) + ' steps a minute';
   else if (s && STY[s].follow && BF.rhythm > 0.35 && BF.rbpm) title += ' · ' + Math.round(BF.rbpm) + ' bpm';
   g.fillText(title, x0, y0);
@@ -1186,6 +1241,19 @@ function drawMotion(now){
     g.fillStyle = 'rgba(241,237,230,0.12)'; g.fillRect(x0 + 52 * dpr, y, bw, 3 * dpr);
     g.fillStyle = col; g.fillRect(x0 + 52 * dpr, y, bw * v, 3 * dpr);
   });
+}
+function drawPeople(now){
+  // when several people are playing, each gets a small tag over their head
+  const ps = PEOPLE.filter(p => now - p.seen < 600 && p.B.P); if (ps.length < 2 || !(MO.on || EMO.on)) return;
+  g.save(); g.textAlign = 'center'; g.font = `600 ${11 * dpr}px Inter, sans-serif`;
+  ps.forEach(p => {
+    const P = p.B.P, top = Object.entries(p.B.w).sort((a, b) => b[1] - a[1])[0][0], parts = [];
+    if (MO.on) parts.push(STY[top].label.split(' · ')[0]); if (EMO.on && p.feel) parts.push(p.feel);
+    const txt = parts.join(' · '), x = P[0].x * W, y = Math.max(16 * dpr, (P[0].y - 0.09) * H), w = g.measureText(txt).width + 16 * dpr;
+    g.fillStyle = 'rgba(14,13,16,0.7)'; g.beginPath(); g.roundRect(x - w / 2, y - 11 * dpr, w, 20 * dpr, 10 * dpr); g.fill();
+    g.fillStyle = MO.on ? STY[top].col : feelColor(p.B.ed || EMO.d); g.fillText(txt, x, y + 3 * dpr);
+  });
+  g.restore();
 }
 function drawEmotion(){
   if (!EMO.on) return;
@@ -1225,8 +1293,8 @@ const mpVision = () => MPV || (MPV = import(MP + '/vision_bundle.mjs'));
 async function loadBodyModels(needFace){
   const v = await mpVision(), fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
   const make = async (cls, url, extra) => { try { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'GPU'}, runningMode:'VIDEO', ...extra}); } catch (e) { return await cls.createFromOptions(fs, {baseOptions:{modelAssetPath:url, delegate:'CPU'}, runningMode:'VIDEO', ...extra}); } };
-  if (!EMO.pose) EMO.pose = await make(v.PoseLandmarker, POSE_MODEL, {numPoses:1, minPoseDetectionConfidence:0.5, minTrackingConfidence:0.5});
-  if (needFace && !EMO.face) { try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:1, outputFaceBlendshapes:true, minFaceDetectionConfidence:0.3, minFacePresenceConfidence:0.3, minTrackingConfidence:0.3}); } catch (e) { console.warn('face tracking unavailable', e); } }
+  if (!EMO.pose) EMO.pose = await make(v.PoseLandmarker, POSE_MODEL, {numPoses:4, minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5});
+  if (needFace && !EMO.face) { try { EMO.face = await make(v.FaceLandmarker, FACE_MODEL, {numFaces:4, outputFaceBlendshapes:true, minFaceDetectionConfidence:0.3, minFacePresenceConfidence:0.3, minTrackingConfidence:0.3}); } catch (e) { console.warn('face tracking unavailable', e); } }
 }
 function startBody(){ if (!EMO.running) { EMO.running = true; requestAnimationFrame(emoLoop); } }
 async function emoOn(){
@@ -1252,13 +1320,21 @@ function emoLoop(){
     try {
       if (EMO.on && EMO.face && EMO.frame++ % 2 === 1) {     // the face every other frame, the body the rest
         const ts = Math.max(now, EMO.tsF + 1); EMO.tsF = ts;
-        const r = EMO.face.detectForVideo(vid, ts), b = r.faceBlendshapes && r.faceBlendshapes[0];
-        if (b) { EMO.bs = Object.fromEntries(b.categories.map(c => [c.categoryName, c.score])); EMO.faceT = now; winkCheck(now, r.faceLandmarks && r.faceLandmarks[0]); }
+        const r = EMO.face.detectForVideo(vid, ts), FS = r.faceLandmarks || [], BS = r.faceBlendshapes || [];
+        BS.forEach((b, i) => {
+          const bs = Object.fromEntries(b.categories.map(c => [c.categoryName, c.score])), F = FS[i];
+          EMO.bs = bs; EMO.faceT = now;
+          // give this face to the person whose head it is
+          let who = null, best = 0.15;
+          if (F && F[1]) { const n = mapPt(F[1]); PEOPLE.forEach(p => { const P = p.B.P; if (!P) return; const d = Math.hypot(P[0].x - n.x, P[0].y - n.y); if (d < best) { best = d; who = p; } }); }
+          if (!who && PEOPLE.length === 1) who = PEOPLE[0];
+          if (who) { who.B.bs = bs; who.B.faceT = now; who.wink = who.wink || {}; winkCheck(now, F, bs, who.wink); }
+          else { EMO.lone = EMO.lone || {}; winkCheck(now, F, bs, EMO.lone); }
+        });
       } else if (EMO.pose) {
         const ts = Math.max(now, EMO.tsP + 1); EMO.tsP = ts;
-        const r = EMO.pose.detectForVideo(vid, ts), L = r.landmarks && r.landmarks[0];
-        if (L) { const P = L.map(mapPt); bodyRead(P, now); if (DR.on) routed(st.groove, () => drums(P, now)); if (MO.on) motionSing(now); }
-        else { DR.prev = null; BF.prev = null; if (MO.hv) MO.hv.forEach(h => { h.lvl = 0; h.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); }); }
+        const r = EMO.pose.detectForVideo(vid, ts), Ls = (r.landmarks || []).map(L => L.map(mapPt));
+        trackPeople(Ls, now);
       }
     } catch (e) { console.warn(e); }
   }
@@ -1371,60 +1447,59 @@ function whooshOn(){
 }
 function whooshOff(){ if (!DR.wh) return; DR.wh.forEach(w => { try { w.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); w.src.stop(ac.currentTime + 0.5); } catch (e) {} }); DR.wh = null; }
 function flash(p, label, col){ DR.lastHit = performance.now(); DR.hits.push({x:p.x, y:p.y, label, col, t:performance.now()}); }
-function drums(P, now){
+function drums(P, now, D){
   if (!ac) return;
   const vis = i => (P[i].v ?? 1) > 0.5;
   const T = Math.max(0.05, Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y)), hipY = (P[23].y + P[24].y) / 2;
-  if (!DR.prev) { DR.prev = P; DR.prevT = now; return; }
-  const dt = Math.max(0.016, (now - DR.prevT) / 1000), V = i => ({x:(P[i].x - DR.prev[i].x) / dt / T, y:(P[i].y - DR.prev[i].y) / dt / T});
+  if (!D.prev) { D.prev = P; D.prevT = now; return; }
+  const dt = Math.max(0.016, (now - D.prevT) / 1000), V = i => ({x:(P[i].x - D.prev[i].x) / dt / T, y:(P[i].y - D.prev[i].y) / dt / T});
   // feet: a stomp is a fast drop that suddenly stops near the floor
   const feet = [27, 28], up = [false, false];
   feet.forEach((a, k) => {
     if (!vis(a)) return;
-    const F = DR.foot[k], vy = V(a).y;
+    const F = D.foot[k], vy = V(a).y;
     F.base = F.base === null ? P[a].y : Math.max(F.base - 0.0005, F.base + (P[a].y - F.base) * (P[a].y > F.base ? 0.3 : 0.002));
     up[k] = F.base - P[a].y > 0.25 * T;
-    if (F.vy > 1.6 && vy < F.vy * 0.3 && F.base - P[a].y < 0.12 * T && now - F.last > 180 && !DR.air) {
+    if (F.vy > 1.6 && vy < F.vy * 0.3 && F.base - P[a].y < 0.12 * T && now - F.last > 180 && !D.air) {
       F.last = now; kick(clamp(F.vy / 5, 0.5, 1), (P[a].x - 0.5) * 0.8); flash(P[a], 'kick', '#e0574a');
     }
     F.vy = vy;
   });
   // jumps: both feet up, then a landing
   if (vis(27) && vis(28)) {
-    if (up[0] && up[1]) DR.air = true;
-    else if (DR.air && !up[0] && !up[1]) { DR.air = false; crash(1); kick(1, 0); flash({x:(P[27].x + P[28].x) / 2, y:P[27].y}, 'jump', '#e9c94d'); }
+    if (up[0] && up[1]) D.air = true;
+    else if (D.air && !up[0] && !up[1]) { D.air = false; crash(1); kick(1, 0); flash({x:(P[27].x + P[28].x) / 2, y:P[27].y}, 'jump', '#e9c94d'); }
   }
   // knees lifted toward the hips play a tom
   [25, 26].forEach((kn, k) => {
     if (!vis(kn)) return;
     const lifted = P[kn].y < hipY + 0.35 * T;
-    if (lifted && !DR.knee[k]) { tom(0.9, (P[kn].x - 0.5) * 0.8); flash(P[kn], 'tom', '#e8913f'); }
-    DR.knee[k] = lifted;
+    if (lifted && !D.knee[k]) { tom(0.9, (P[kn].x - 0.5) * 0.8); flash(P[kn], 'tom', '#e8913f'); }
+    D.knee[k] = lifted;
   });
   // hands meeting fast is a clap
   const d = Math.hypot(P[15].x - P[16].x, P[15].y - P[16].y) / T;
-  DR.clapMax = Math.max(d, DR.clapMax - dt * 2.5);                     // how far apart the hands were a moment ago
-  if (DR.clapD !== null && d < 0.6 && DR.clapMax > 1.1 && DR.clapD - d > 0 && now - DR.clapT > 250) {
-    DR.clapT = now; DR.clapMax = d; clapSound(1, ((P[15].x + P[16].x) / 2 - 0.5) * 0.8); flash({x:(P[15].x + P[16].x) / 2, y:(P[15].y + P[16].y) / 2}, 'clap', '#ecebf3');
+  D.clapMax = Math.max(d, D.clapMax - dt * 2.5);                     // how far apart the hands were a moment ago
+  if (D.clapD !== null && d < 0.6 && D.clapMax > 1.1 && D.clapD - d > 0 && now - D.clapT > 250) {
+    D.clapT = now; D.clapMax = d; clapSound(1, ((P[15].x + P[16].x) / 2 - 0.5) * 0.8); flash({x:(P[15].x + P[16].x) / 2, y:(P[15].y + P[16].y) / 2}, 'clap', '#ecebf3');
   }
-  DR.clapD = d;
+  D.clapD = d;
   // a nod: the head dips and comes back up
-  const nvy = V(0).y, N = DR.nod;
-  if (N.v > 0 && nvy <= 0) { if (N.peak > 0.6 && now - DR.lastNod > 160) { DR.lastNod = now; hat(clamp(N.peak / 2, 0.5, 1), (P[0].x - 0.5) * 0.8); flash(P[0], 'tick', '#a8c7f0'); } N.peak = 0; }
+  const nvy = V(0).y, N = D.nod;
+  if (N.v > 0 && nvy <= 0) { if (N.peak > 0.6 && now - D.lastNod > 160) { D.lastNod = now; hat(clamp(N.peak / 2, 0.5, 1), (P[0].x - 0.5) * 0.8); flash(P[0], 'tick', '#a8c7f0'); } N.peak = 0; }
   if (nvy > 0) N.peak = Math.max(N.peak, nvy);
   N.v = nvy;
   // hips swaying side to side shake a shaker
-  const hvx = (V(23).x + V(24).x) / 2, Hp = DR.hip;
-  if (hvx && Math.sign(hvx) !== Math.sign(Hp.v)) { if (Hp.peak > 0.5 && now - DR.lastShake > 140) { DR.lastShake = now; shake(clamp(Hp.peak, 0.5, 1), 0); flash({x:(P[23].x + P[24].x) / 2, y:hipY}, 'shake', '#46b3a4'); } Hp.peak = 0; }
+  const hvx = (V(23).x + V(24).x) / 2, Hp = D.hip;
+  if (hvx && Math.sign(hvx) !== Math.sign(Hp.v)) { if (Hp.peak > 0.5 && now - D.lastShake > 140) { D.lastShake = now; shake(clamp(Hp.peak, 0.5, 1), 0); flash({x:(P[23].x + P[24].x) / 2, y:hipY}, 'shake', '#46b3a4'); } Hp.peak = 0; }
   Hp.peak = Math.max(Hp.peak, Math.abs(hvx)); if (hvx) Hp.v = hvx;
   // arms swinging move air: louder the faster, brighter the higher
   whooshOn();
   [15, 16].forEach((w, k) => {
     const v = V(w), sp = Math.hypot(v.x, v.y), t = ac.currentTime;
-    DR.wh[k].g.gain.setTargetAtTime(clamp((sp - 1) / 6, 0, 1) * 0.3, t, 0.05);
-    DR.wh[k].f.frequency.setTargetAtTime(300 + clamp(1 - P[w].y, 0, 1) * 3200, t, 0.05);
+    D.wl[k] = clamp((sp - 1) / 6, 0, 1) * 0.3; D.wf[k] = 300 + clamp(1 - P[w].y, 0, 1) * 3200;
   });
-  DR.prev = P; DR.prevT = now;
+  D.prev = P; D.prevT = now;
 }
 function drawDrums(now){
   DR.hits = DR.hits.filter(h => now - h.t < 700);
@@ -1864,10 +1939,18 @@ $('inf').addEventListener('input', e => { ref.inf = +e.target.value; });
 // ---------- the rose window ----------
 function draw(){
   g.clearRect(0, 0, W, H);
-  if (source) { g.imageSmoothingQuality = 'high'; g.save(); if (source === vid) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(tiny, 0, 0, W, H); g.restore(); }
+  const me = source === vid && st.view === 'me' && vid.videoWidth;
+  if (me) {
+    // "See me": the real camera, sharp and mirrored, so you can see yourself (and it shows in recordings)
+    const vw = vid.videoWidth, vh = vid.videoHeight, sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
+    g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
+    g.fillStyle = 'rgba(14,13,16,0.22)'; g.fillRect(0, 0, W, H);
+  } else if (source) { g.imageSmoothingQuality = 'high'; g.save(); if (source === vid) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(tiny, 0, 0, W, H); g.restore(); }
   const thumb = source && source !== vid && st.win ? st.win : null;
-  g.fillStyle = 'rgba(14,13,16,0.6)'; g.fillRect(0, 0, W, H);
-  const kb = HANDS.piano, cx = W / 2, cy = kb ? H * 0.36 : H / 2, R = Math.min(W, H) * (kb ? 0.25 : 0.36), ri = R * 0.36;
+  if (!me) { g.fillStyle = 'rgba(14,13,16,0.6)'; g.fillRect(0, 0, W, H); }
+  const kb = HANDS.piano, Rme = Math.min(W, H) * 0.13;
+  const cx = me ? W - Rme - 26 * dpr : W / 2, cy = me ? H * (kb ? 0.46 : 0.6) : kb ? H * 0.36 : H / 2, R = me ? Rme : Math.min(W, H) * (kb ? 0.25 : 0.36), ri = R * 0.36;
+  if (me) g.globalAlpha = 0.85;
   const mx = Math.max(...st.hist, 0.0001);
   for (let i = 0; i < 12; i++) {
     const a0 = (i * 30 - 90 - 15) * Math.PI / 180, a1 = a0 + Math.PI / 6, w = st.hist[i] / mx, lead = st.top.includes(i);
@@ -1899,10 +1982,13 @@ function draw(){
   g.fillText(st.label || '…', cx, cy);
   // under the window: the mood line
   g.font = `500 ${12 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.7)';
-  g.fillText(st.sub, cx, cy + R + 26 * dpr);
+  const tx = me ? W - 16 * dpr : cx; if (me) g.textAlign = 'right';
+  g.fillText(st.sub, tx, cy + R + 26 * dpr);
   if (MUS.fams) { g.fillStyle = 'rgba(241,237,230,0.95)'; g.font = `italic 500 ${Math.round(18 * dpr)}px "Cormorant Garamond", Georgia, serif`;
-    g.fillText(MUS.fams.map(x => FAM[x.f].label).join(' with ') + ' · ' + Math.round(MUS.bpm) + ' bpm', cx, cy - R - 16 * dpr); }
-  drawHands(performance.now()); drawMotion(performance.now()); drawEmotion(); drawDrums(performance.now());
+    g.fillText(MUS.fams.map(x => FAM[x.f].label).join(' with ') + ' · ' + Math.round(MUS.bpm) + ' bpm', tx, cy - R - 16 * dpr); }
+  g.textAlign = 'center';
+  g.globalAlpha = 1;
+  drawHands(performance.now()); drawMotion(performance.now()); drawEmotion(); drawDrums(performance.now()); drawPeople(performance.now());
   // light meter and color swatches, bottom corners
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const bx = 18 * dpr, by = H - 22 * dpr, bw = Math.min(160 * dpr, W * 0.22);
@@ -1936,6 +2022,8 @@ function draw(){
 // ---------- start ----------
 let loopOn = false;
 function loop(){ if (loopOn) return; loopOn = true; setInterval(analyse, 40); setInterval(scheduler, 25); requestAnimationFrame(draw); }
+$('viewbtn').addEventListener('click', () => { st.view = st.view === 'me' ? 'dream' : 'me'; $('viewbtn').textContent = st.view === 'me' ? 'Dreamy view' : 'See me'; });
+setInterval(() => { $('viewbtn').hidden = source !== vid; }, 500);
 async function begin(){
   $('gate').hidden = true;
   buildAudio(); if (ac.state === 'suspended') await ac.resume();
