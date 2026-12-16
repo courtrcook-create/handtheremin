@@ -653,12 +653,14 @@ function handsLoop(){
   if (!HANDS.piano && !HANDS.maracas) { releaseAll(); HANDS.hands = []; HANDS.running = false; return; }
   if (HANDS.lm && vid.readyState >= 2) {
     let ts = performance.now(); if (ts <= HANDS.lastTs) ts = HANDS.lastTs + 1; HANDS.lastTs = ts;
-    try { const r = HANDS.lm.detectForVideo(vid, ts); updateHands(r.landmarks || [], ts); } catch (e) { console.warn(e); }
+    try { const r = HANDS.lm.detectForVideo(vid, ts); updateHands(r.landmarks || [], ts, r.worldLandmarks || r.worldLandmarks3d || []); } catch (e) { console.warn(e); }
   }
   requestAnimationFrame(handsLoop);
 }
-function updateHands(lms, now){
-  const next = lms.map(lm => ({pts:lm.map(mapPt)}));
+function updateHands(lms, now, wls){
+  // the hand's true 3D shape (from the tracker) is what tells a finger press from the whole hand moving
+  const ar = vid.videoWidth && vid.videoHeight ? vid.videoWidth / vid.videoHeight : 16 / 9;
+  const next = lms.map((lm, i) => ({pts:lm.map(mapPt), w3:wls[i] && wls[i].length === 21 ? wls[i] : lm.map(p => ({x:p.x * ar, y:p.y, z:(p.z || 0) * ar}))}));
   for (const h of next) {
     h.palm = h.pts[9]; h.size = Math.hypot(h.pts[0].x - h.pts[9].x, h.pts[0].y - h.pts[9].y) || 0.1;
     let prev = null, bd = 0.2;
@@ -666,31 +668,46 @@ function updateHands(lms, now){
     if (prev) {
       prev.taken = true; const dt = Math.max(0.016, (now - prev.t) / 1000);
       h.vx = prev.vx * 0.4 + (h.palm.x - prev.palm.x) / dt * 0.6; h.vy = prev.vy * 0.4 + (h.palm.y - prev.palm.y) / dt * 0.6;
-      h.fingers = prev.fingers; h.lastShake = prev.lastShake; h.dir = prev.dir;
-    } else { h.vx = 0; h.vy = 0; h.fingers = TIPS.map(() => ({base:null, down:false, key:null, note:null, prevD:0})); h.lastShake = 0; h.dir = 0; }
+      h.fingers = prev.fingers; h.lastShake = prev.lastShake; h.dir = prev.dir; h.born = prev.born; h.pt = prev.pt;
+    } else { h.vx = 0; h.vy = 0; h.fingers = TIPS.map(() => ({base:null, down:false, key:null, note:null, prevC:null})); h.lastShake = 0; h.dir = 0; h.born = now; }
     h.t = now;
   }
   for (const p of HANDS.hands) if (!p.taken) p.fingers.forEach(releaseFinger);
   HANDS.hands = next; HANDS.hands.forEach(h => { h.taken = false; });
-  for (const h of HANDS.hands) { if (HANDS.piano) playFingers(h); if (HANDS.maracas) maraca(h, now); }
+  for (const h of HANDS.hands) { if (HANDS.piano) playFingers(h, now); if (HANDS.maracas) maraca(h, now); }
 }
 function pianoKeys(){
   const k = MUS.key || st.keyc; if (!k) return [];
   const sc = scaleOf(k), ks = []; for (let m = 60; m <= 84; m++) if (sc.includes(m % 12)) ks.push(m);
   return ks;
 }
-function playFingers(h){
+const CHAIN = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+function curlOf(Wl, f){
+  // how bent a finger is, in radians: the bend at each of its three joints added up (the same however the hand is turned)
+  const [a, b, c, d] = CHAIN[f], v = (i, j) => ({x:Wl[j].x - Wl[i].x, y:Wl[j].y - Wl[i].y, z:(Wl[j].z || 0) - (Wl[i].z || 0)});
+  const ang = (u, w) => { const n = Math.hypot(u.x, u.y, u.z) * Math.hypot(w.x, w.y, w.z) || 1; return Math.acos(clamp((u.x * w.x + u.y * w.y + u.z * w.z) / n, -1, 1)); };
+  return ang(v(0, a), v(a, b)) + ang(v(a, b), v(b, c)) + ang(v(b, c), v(c, d));
+}
+function playFingers(h, now){
   const ks = pianoKeys(); if (!ks.length || !ac) return;
+  const age = now - h.born, dt = Math.max(0.016, (now - (h.pt || now)) / 1000); h.pt = now;
+  const curls = TIPS.map((_, f) => { const F = h.fingers[f]; F.flt = F.flt || oneEuro(2.2, 0.35); return F.flt(curlOf(h.w3, f), now); });   // smoothed, so tracking jitter is not a press
+  const settling = age < 450, moving = Math.hypot(h.vx, h.vy) / h.size > 3.5;          // a hand arriving or sweeping into place plays nothing
+  const dips = curls.map((c, f) => { const F = h.fingers[f]; if (F.base === null || settling) F.base = c; return c - F.base; });
+  let fresh = 0;
   TIPS.forEach((ti, f) => {
-    // a key press is a fingertip dropping below its own knuckle, so moving the whole hand plays nothing
-    const tip = h.pts[ti], kn = h.pts[KNUCK[f]], F = h.fingers[f], d = (tip.y - kn.y) / h.size;
-    if (F.base === null) F.base = d;
-    const dip = d - F.base, vel = d - F.prevD, thr = f === 0 ? 0.16 : 0.22; F.prevD = d;
-    if (!F.down && dip > thr && vel > 0.012) {
+    const F = h.fingers[f], tip = h.pts[ti];
+    const others = dips.filter((_, j) => j !== f && j !== 0).sort((a, b) => a - b), med = others[others.length >> 1] || 0;
+    const own = dips[f] - Math.max(0, med);                                              // this finger on its own, not the whole hand curling
+    const vel = F.prevC === null ? 0 : (curls[f] - F.prevC) / dt; F.prevC = curls[f];
+    const thr = f === 0 ? 0.5 : 0.35;                                                   // about 20 degrees of bend; the thumb needs a bit more
+    F.hold = own > thr && vel > 1.2 ? (F.hold || 0) + 1 : 0;                           // a press has to show on two frames in a row
+    if (!F.down && !settling && !moving && F.hold >= 2 && fresh < 3) {
+      fresh++; HANDS.presses = (HANDS.presses || 0) + 1;
       F.down = true; F.key = clamp(Math.floor(tip.x * ks.length), 0, ks.length - 1);
-      F.note = piano(ks[F.key], clamp(0.45 + vel * 6, 0.35, 1), (tip.x - 0.5) * 0.8); HANDS.flash[F.key] = performance.now();
-    } else if (F.down && dip < thr * 0.45) releaseFinger(F);
-    if (!F.down) F.base += (d - F.base) * 0.04;        // slowly learns how you rest each finger
+      F.note = piano(ks[F.key], clamp(0.4 + vel * 0.06, 0.35, 1), (tip.x - 0.5) * 0.8); HANDS.flash[F.key] = performance.now();
+    } else if (F.down && dips[f] < thr * 0.4) releaseFinger(F);
+    if (!F.down) F.base += (curls[f] - F.base) * 0.03;                                   // slowly learns how you rest each finger
   });
 }
 function releaseFinger(F){ if (F.note && ac) F.note.gain.setTargetAtTime(0, ac.currentTime, 0.25); F.note = null; F.down = false; F.key = null; }
@@ -1019,7 +1036,7 @@ function feelChord(minor){
 // ---------- the conductor: one place that blends light, motion, feeling and what you play, so layers make room for each other ----------
 const CS = {sexy:0, bpm:0, dens:null, len:1, reg:0, wet:1, bright:0, trem:0, tremRate:4, grit:0, follow:0, fbpm:0, glvl:0, amb:null, amblvl:0, arp:undefined,
             b808:0, texHush:1, melDuck:1, play:0, fast:false, groove:null, live:{mo:false, em:false}};
-window.__dbg = {BF, EMO, CS, st, ref, PEOPLE: () => PEOPLE};
+window.__dbg = {HANDS, BF, EMO, CS, st, ref, PEOPLE: () => PEOPLE};
 const moLive = () => MO.on && performance.now() - BF.seen < 1200;
 const emLive = () => EMO.on && performance.now() - BF.seen < 1500;
 function conduct(dt){
