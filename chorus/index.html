@@ -162,9 +162,10 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
 </style>
 <section class="wrap" aria-labelledby="rech"><div class="recp">
   <div><h2 id="rech">Record a take</h2>
-  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Press record, move and play with color and light, press stop. It records the window and the choir your camera creates. No microphone is used. Save each take as a video or an MP3. Name your takes as you go to build your collection. Takes live on this page until you close it, so save the ones you love.</p></div>
+  <p style="margin:6px 0 0;color:var(--dim);max-width:70ch">Press record, move and play with color and light, press stop. It records the window and the choir your camera creates. Tick “Include my voice” to talk over it for a demo. Your voice goes into the recording only, never out of the speakers, and the music dips a little while you speak so you are easy to hear. Headphones or speakers both work. Without that box ticked, no microphone is used. Save each take as a video or an MP3. Name your takes as you go to build your collection. Takes live on this page until you close it, so save the ones you love.</p></div>
   <div class="row">
     <button class="recbtn" id="rec" aria-pressed="false">Record</button>
+    <label class="chk"><input type="checkbox" id="withvoice"> Include my voice, for a voiceover or demo</label>
     <label class="chk"><input type="checkbox" id="withsong"> Include the song I'm listening to</label>
   </div>
   <div class="takes" id="takes"></div>
@@ -1838,7 +1839,7 @@ async function listenMic(kind){
 const pickType = list => (window.MediaRecorder && list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })) || '';
 const VMIME = pickType(['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']);
 const AMIME = pickType(['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm']);
-let recDest = null, recV = null, recA = null, recT0 = 0, recTick = null, songInRec = false;
+let recDest = null, recV = null, recA = null, recT0 = 0, recTick = null, songInRec = false, recMusic = null, myVoice = null;
 const takes = [];
 const fmt = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const safeName = t => (t || 'Chorus take').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'Chorus take';
@@ -1846,12 +1847,34 @@ function saveBlob(blob, name){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-function startRec(){
+async function voiceOn(){
+  // your microphone, cleaned up, going only into the recording (never to the speakers, so no feedback)
+  const ms = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+  const src = ac.createMediaStreamSource(ms), hp = ac.createBiquadFilter(), comp = ac.createDynamicsCompressor(), gain = ac.createGain(), an = ac.createAnalyser();
+  hp.type = 'highpass'; hp.frequency.value = 90; comp.threshold.value = -24; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2; gain.gain.value = 1.6; an.fftSize = 1024;
+  src.connect(hp); hp.connect(comp); comp.connect(gain); gain.connect(recDest); gain.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const tick = setInterval(() => {                                  // while you talk, the music steps back in the recording
+    an.getFloatTimeDomainData(buf); let ss = 0; for (const x of buf) ss += x * x;
+    const talking = Math.sqrt(ss / buf.length) > 0.02;
+    recMusic.gain.setTargetAtTime(talking ? 0.45 : 1, ac.currentTime, talking ? 0.05 : 0.5);
+  }, 50);
+  return {ms, src, gain, tick};
+}
+function voiceOff(){
+  if (!myVoice) return; clearInterval(myVoice.tick); myVoice.ms.getTracks().forEach(t => t.stop());
+  try { myVoice.gain.disconnect(); } catch (e) {} recMusic.gain.setTargetAtTime(1, ac.currentTime, 0.2); myVoice = null;
+}
+async function startRec(){
   if (!window.MediaRecorder || !cv.captureStream) { status('This browser cannot record. Try Chrome, or Safari on a recent iPhone.'); return; }
   unlockAudio();
   if (!ac) { $('gate').hidden = true; buildAudio(); loop(); }
   if (ac.state !== 'running') ac.resume();
-  if (!recDest) { recDest = ac.createMediaStreamDestination(); st.mixOut.connect(recDest); }
+  if (!recDest) { recDest = ac.createMediaStreamDestination(); recMusic = ac.createGain(); st.mixOut.connect(recMusic); recMusic.connect(recDest); }
+  if ($('withvoice').checked && !myVoice) {
+    try { myVoice = await voiceOn(); }
+    catch (e) { console.warn(e); status('Could not use the microphone, so this take has no voice. Check the browser’s microphone permission.'); }
+  }
   songInRec = $('withsong').checked && !!ref.songOut;
   if (songInRec) ref.songOut.connect(recDest);
   const vs = cv.captureStream(30), audio = recDest.stream.getAudioTracks();
@@ -1864,7 +1887,7 @@ function startRec(){
   const done = Promise.all([new Promise(r => rv.onstop = r), new Promise(r => ra.onstop = r)]);
   recV.start(1000); recA.start(1000); recT0 = performance.now();
   $('rec').textContent = 'Stop'; $('rec').setAttribute('aria-pressed', 'true'); $('recdot').hidden = false;
-  recTick = setInterval(() => { $('recdot').textContent = 'REC ' + fmt(performance.now() - recT0); }, 250);
+  recTick = setInterval(() => { $('recdot').textContent = 'REC ' + fmt(performance.now() - recT0) + (myVoice ? ' · mic' : ''); }, 250);
   done.then(() => {
     vs.getTracks().forEach(t => t.stop());
     const n = takes.length + 1, vType = rv.mimeType || VMIME || 'video/webm', aType = ra.mimeType || AMIME || 'audio/webm';
@@ -1876,10 +1899,12 @@ function stopRec(){
   if (!recV) return;
   recV.dur = performance.now() - recT0; recV.stop(); recA.stop(); clearInterval(recTick);
   if (songInRec) { try { ref.songOut.disconnect(recDest); } catch (e) {} }
+  setTimeout(voiceOff, 300);                                        // let the last words land before the mic closes
   $('rec').textContent = 'Record'; $('rec').setAttribute('aria-pressed', 'false'); $('recdot').hidden = true;
   recV = null;
 }
-$('rec').addEventListener('click', () => { recV ? stopRec() : startRec(); });
+let recBusy = false;
+$('rec').addEventListener('click', async () => { if (recBusy) return; recBusy = true; try { recV ? stopRec() : await startRec(); } finally { recBusy = false; } });
 function renderTakes(){
   $('takes').innerHTML = takes.slice().reverse().map(t => `<div class="take" data-n="${t.n}">
     <b>Take ${t.n}</b><span>${fmt(t.dur)}</span>
