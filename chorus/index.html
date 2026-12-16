@@ -88,7 +88,7 @@ header a{color:var(--ink)}
   </button>
   <button class="tool" id="emobtn" aria-pressed="false">
     <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><circle cx="13" cy="16" r="10" fill="#e9c94d"/><circle cx="27" cy="16" r="10" fill="#4c78cf" opacity=".85"/><path d="M8 18c2 3 8 3 10 0" stroke="#151418" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M22 21c2-3 8-3 10 0" stroke="#151418" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    <span><b>Emotion</b><small>Thirty feelings, read smoothly</small></span><span class="sw"></span>
+    <span><b>Emotion</b><small>Many feelings, read smoothly</small></span><span class="sw"></span>
   </button>
 </div>
 
@@ -205,7 +205,7 @@ input[type=range]{accent-color:var(--ink);width:170px;min-height:44px}
     <div><h3>A second color harmonizes</h3><p>Green with yellow is not green alone. A second strong color adds a descant voice singing its own key above the choir.</p></div>
     <div><h3>Motion</h3><p>Turn on Motion and it reads your whole body, hips included, and blends between seventeen ways of moving instead of snapping between a few. Twerking brings an 808 trap beat, a Latin hip sway brings a dembow groove, a slow sway brings soft brushes, bouncing brings a head-nod beat, headbanging brings rock drums with grit, voguing and jumping bring house, stomping brings a heavy krump beat and marching brings a march. Ballet brings strings and harp with no drums, flowing and stretching wash out into long notes, and spinning swirls. When your movement has a steady pulse, the song locks onto your tempo. Your hands sing in calm, open movement and step back to a whisper inside a groove. Stand back so your hips and legs are in view.</p></div>
     <div><h3>Body drums</h3><p>Turn on Body drums and your body becomes a drum kit. Stomp for a kick, jump and land for a crash, lift a knee for a tom, clap for a clap, nod for a hi-hat and sway your hips for a shaker. Swinging your arms moves air, louder the faster you swing and brighter the higher you reach. Hits snap onto the beat when they land close to it. Stand back so your feet are in view.</p></div>
-    <div><h3>Emotion</h3><p>Turn on Emotion and it reads your face and body together on five dials at once, from dark to bright, calm to charged, loose to tense, gentle to powerful and hard to soft. Those dials move smoothly, and they place you among thirty feelings, from euphoric, playful and sensual to tender, dreamy, nostalgic, lonely, nervous, defiant and furious, usually as a blend. The music follows the dials directly. Brightness picks major or minor and how open the chords are, energy sets the pace and busyness, tension adds bite and tremble, power adds weight and softness lengthens and warms the notes. The little map shows where you are and the path you have taken. And if it reads you as sensual, it drops into slow jam mode (a wink cues it instantly), a bedroom R&amp;B groove with sax, electric piano, finger snaps and a wah-wah guitar going chicka-wow.</p></div>
+    <div><h3>Emotion</h3><p>Turn on Emotion and it reads your face and body together on five dials at once, from dark to bright, calm to charged, loose to tense, gentle to powerful and hard to soft. Those dials move smoothly, and they place you among 29 feelings, from euphoric, playful and proud to tender, dreamy, nostalgic, lonely, nervous, defiant and furious, usually as a blend. The music follows the dials directly. Brightness picks major or minor and how open the chords are, energy sets the pace and busyness, tension adds bite and tremble, power adds weight and softness lengthens and warms the notes. The little map shows where you are and the path you have taken.</p></div>
     <div><h3>Play along with your hands</h3><p>Turn on Air piano and a keyboard appears along the bottom. Hold your hands up like you are at a piano and tap your fingers down. Each fingertip plays the key below it, so you can play chords with both hands. Every key is in the song’s key, so there are no wrong notes. Turn on Air maracas and shake your hands, deeper on the left and brighter on the right.</p></div>
     <div><h3>Every color is a band</h3><p>Red is Fire, fast with plucked strings and a heartbeat. Orange is Warmth, swinging marimba and shaker. Yellow is Sun, bright celesta sparkles. Green is Garden, a lilting kalimba and woodblock. Blue is Ocean, slow rolling harp, waves and rain. Purple is Dream, glassy echoing notes. Grey is Stone, plain and still. A second color adds its own background sounds.</p></div>
     <div><h3>A real song</h3><p>Everything plays in time. Your color chooses the key and a chord progression of its own, and a melody grows from a short motif over four-bar phrases, coming home at the end of each one. Harp and bass keep the shape, the choir is the bed underneath.</p></div>
@@ -947,7 +947,7 @@ const styleTop = () => Object.entries(BF.w).sort((a, b) => b[1] - a[1]);
 // each feeling is a place in five dimensions: brightness (valence), energy (arousal), tension, power and softness
 const FEELS = {
   euphoric:[0.9, 0.95, 0.25, 0.7, 0.2], joyful:[0.8, 0.7, 0.15, 0.6, 0.35], playful:[0.65, 0.6, 0.2, 0.4, 0.45], excited:[0.6, 0.85, 0.35, 0.6, 0.2],
-  proud:[0.6, 0.6, 0.25, 0.95, 0.2], confident:[0.45, 0.5, 0.2, 0.8, 0.3], sensual:[0.45, 0.45, 0.35, 0.6, 0.85], loving:[0.75, 0.3, 0.05, 0.35, 0.9],
+  proud:[0.6, 0.6, 0.25, 0.95, 0.2], confident:[0.45, 0.5, 0.2, 0.8, 0.3], loving:[0.75, 0.3, 0.05, 0.35, 0.9],
   peaceful:[0.55, 0.1, 0.02, 0.4, 0.75], content:[0.5, 0.25, 0.05, 0.5, 0.6], dreamy:[0.3, 0.2, 0.1, 0.25, 0.8], hopeful:[0.45, 0.45, 0.2, 0.45, 0.55],
   awestruck:[0.4, 0.65, 0.35, 0.3, 0.6], curious:[0.25, 0.45, 0.3, 0.4, 0.45], nostalgic:[0.05, 0.25, 0.25, 0.3, 0.7], longing:[-0.15, 0.35, 0.4, 0.3, 0.7],
   melancholy:[-0.45, 0.25, 0.3, 0.2, 0.6], sad:[-0.7, 0.2, 0.35, 0.1, 0.5], lonely:[-0.6, 0.1, 0.3, 0.1, 0.4], tired:[-0.25, 0.05, 0.1, 0.15, 0.4],
@@ -979,7 +979,6 @@ function feelRead(now, dt, BF){
     clamp(0.35 * B.strong + 0.2 * B.spread + 0.2 * B.upright * (1 - B.headDrop) + 0.4 * browDown + 0.15 * press + 0.15 * ramp(B.legs, 0.3, 1.5) + 0.25 * act + 0.3 * hipSway + 0.1 * smile - 0.35 * B.headDrop - 0.15 * (1 - open) + 0.05, 0, 1),
     clamp(0.35 * B.smooth * (1 - ramp(B.E, 1.5, 3.5)) + 0.3 * hipSway * B.smooth + 0.15 * clamp(blink * 2, 0, 1) * (1 - eyeWide) + 0.15 * (1 - B.direct) + 0.1 * smile - 0.3 * B.strong - 0.2 * B.sudden + 0.1, 0, 1)
   ];
-  if (winkOn()) { const w = 0.75 * clamp(1 - (now - EMO.winkT - 12000) / 8000, 0, 1); for (let i = 0; i < 5; i++) tgt[i] += (FEELS.sensual[i] - tgt[i]) * w; }
   const k = ease(dt, 1.1);
   BF.ed = (BF.ed || EMO.d.slice()).map((x, i) => x + (tgt[i] - x) * k);
 }
@@ -996,41 +995,8 @@ function feelGroup(now){
   if (EMO.minor ? EMO.d[0] > 0.12 : EMO.d[0] < -0.15) EMO.minor = !EMO.minor;                      // the key's mode flips only on a clear change
   const sc = feelScores(EMO.d);
   EMO.top = sc.slice(0, 3);
-  EMO.sensual = Math.max(sc.find(x => x[0] === 'sensual')[1], ...ps.map(p => feelScores(p.B.ed).find(x => x[0] === 'sensual')[1] * (ps.length > 1 ? 0.9 : 1)));   // anyone looking sensual can start the slow jam
   EMO.trail.push({v:EMO.d[0], a:EMO.d[1], t:now}); while (EMO.trail.length && now - EMO.trail[0].t > 4000) EMO.trail.shift();
 }
-const EYES = [[33, 160, 158, 133, 153, 144], [362, 385, 387, 263, 373, 380]];
-function eyeOpen(F, e){
-  // eye height over eye width from the outline of the eye
-  const d = (a, b) => Math.hypot(F[a].x - F[b].x, F[a].y - F[b].y), [p1, p2, p3, p4, p5, p6] = EYES[e];
-  return (d(p2, p6) + d(p3, p5)) / (2 * d(p1, p4) || 1);
-}
-function winkCheck(now, F, bs, S){
-  // how shut each eye is, from the blink scores and from the eye outline measured against your own open eyes
-  const bl = [bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0], shut = bl.slice();
-  if (F && F.length > 400) for (let e = 0; e < 2; e++) {
-    const o = eyeOpen(F, e); S.eyeBase = S.eyeBase || [o, o];
-    S.eyeBase[e] = o > S.eyeBase[e] ? S.eyeBase[e] + (o - S.eyeBase[e]) * 0.3 : S.eyeBase[e] - S.eyeBase[e] * 0.0015;
-    shut[e] = Math.max(shut[e], ramp(1 - o / S.eyeBase[e], 0.2, 0.6));
-  }
-  EMO.shut = shut;
-  const diff = shut[0] - shut[1];
-  const one = Math.max(...shut) > 0.5 && Math.min(...shut) < 0.45 && Math.abs(diff - (S.asym || 0)) > 0.3;
-  if (!one) S.asym = (S.asym || 0) + (diff - (S.asym || 0)) * 0.02;          // some faces are a little lopsided; learn yours
-  if (one) S.winkFrames = (S.winkFrames || 0) + 1; else S.winkFrames = 0;
-  if (S.winkFrames >= 1 && Math.min(...shut) < 0.45 && now - (EMO.winkT || 0) > 1200) wink(now);
-}
-function wink(now){
-  EMO.winkT = now; EMO.winks = (EMO.winks || 0) + 1;
-  EMO.d = EMO.d.map((x, i) => x + (FEELS.sensual[i] - x) * 0.7);                                   // straight to sensual
-  if (!ac || !st.chord) return;
-  const t = ac.currentTime + 0.03, c = st.chord, r = nearest(c.root, 62, 73, 67);
-  routed(st.play, () => {                                                                         // a cheeky little sax lick and a wah
-    JAM.sax(r + 7, t, 0.14, 1, 0); JAM.sax(r + 10, t + 0.16, 0.12, 0.9, 0); JAM.sax(r + 12, t + 0.3, 0.7, 1, 0);
-    JAM.wah(t + 0.3, nearest(c.root, 52, 63, 57), 'bow', 1, 0.3);
-  });
-}
-const winkOn = () => EMO.winkT && performance.now() - EMO.winkT < 20000;
 function feelChord(minor){
   // the chord's color follows the feeling; the progression still decides major or minor for each chord
   const [v, a, t, p, s] = EMO.d;
@@ -1092,8 +1058,6 @@ function conduct(dt){
   for (const x of ['bpm', 'len', 'reg', 'wet', 'bright', 'trem', 'tremRate', 'grit', 'follow', 'glvl', 'b808', 'texHush', 'melDuck']) CS[x] += (T[x] - CS[x]) * k;
   CS.dens = T.dens === null ? null : CS.dens === null ? T.dens : CS.dens + (T.dens - CS.dens) * k;
   if (T.fbpm) CS.fbpm = T.fbpm;
-  // slow jam mode fades in when the feeling reads sensual, and lingers a little after
-  CS.sexy += ((em && (winkOn() || EMO.sensual > 0.16 || (CS.sexy > 0.5 && EMO.sensual > 0.09)) ? 1 : 0) - CS.sexy) * ease(dt, 1.4);
   CS.amb = amb; CS.amblvl += ((amb ? clamp(ambW * 1.4, 0, 1) : 0) - CS.amblvl) * k; CS.arp = arp; CS.fast = fast; CS.live = {mo, em};
 }
 
@@ -1261,16 +1225,8 @@ function drawEmotion(){
   const x1 = W - 18 * dpr, y0 = 52 * dpr, live = emLive(), col = feelColor(EMO.d), [first, second, third] = EMO.top;
   g.textAlign = 'right'; g.font = `italic 500 ${Math.round(22 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = live ? col : 'rgba(241,237,230,0.6)';
   g.fillText(live && first ? 'Feeling ' + first[0] : 'Reading your feeling…', x1, y0);
-  { const ex = x1 - 150 * dpr, ey = y0 + 30 * dpr, seen = performance.now() - EMO.faceT < 1500, sh = EMO.shut || [0, 0];
-    g.save(); g.textAlign = 'right'; g.font = `500 ${10 * dpr}px Inter, sans-serif`;
-    if (seen) { [1, 0].forEach((e, i) => { const cx = ex + i * 22 * dpr, open = 1 - clamp(sh[e], 0, 1);   // mirrored, like a mirror
-        g.strokeStyle = 'rgba(241,237,230,0.75)'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.ellipse(cx, ey, 8 * dpr, Math.max(0.6, 5 * open) * dpr, 0, 0, Math.PI * 2); g.stroke();
-        if (open > 0.3) { g.fillStyle = 'rgba(241,237,230,0.75)'; g.beginPath(); g.arc(cx, ey, 2.2 * dpr, 0, Math.PI * 2); g.fill(); } });
-      g.fillStyle = 'rgba(241,237,230,0.5)'; g.fillText('your eyes', ex - 12 * dpr, ey + 3 * dpr); }
-    else { g.fillStyle = 'rgba(241,237,230,0.55)'; g.fillText(EMO.face ? 'can\u2019t see your face, come a bit closer' : 'face tracking didn\u2019t load', x1 - 100 * dpr, ey + 3 * dpr); }
-    g.restore(); }
-  if (EMO.winkT && performance.now() - EMO.winkT < 1500) { const a = 1 - (performance.now() - EMO.winkT) / 1500; g.save(); g.globalAlpha = a; g.fillStyle = '#ff6fb5'; g.textAlign = 'center'; g.font = `italic 600 ${Math.round((34 + 20 * (1 - a)) * dpr)}px "Cormorant Garamond", Georgia, serif`; g.fillText('😉 wink', W / 2, H * 0.3); g.restore(); }
-  if (CS.sexy > 0.3) { g.save(); g.globalAlpha = clamp(CS.sexy, 0, 1); g.fillStyle = '#ff6fb5'; g.font = `italic 600 ${Math.round(15 * dpr)}px "Cormorant Garamond", Georgia, serif`; g.textAlign = 'center'; g.fillText('♥ slow jam mode ♥', W / 2, H - 16 * dpr); g.restore(); }
+  if (performance.now() - EMO.faceT > 1500) { g.save(); g.textAlign = 'right'; g.font = `500 ${10 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.55)';
+    g.fillText(EMO.face ? 'can\u2019t see a face, come a bit closer' : 'face tracking didn\u2019t load', x1 - 100 * dpr, y0 + 33 * dpr); g.restore(); }
   g.font = `500 ${11 * dpr}px Inter, sans-serif`; g.fillStyle = 'rgba(241,237,230,0.65)';
   if (live && second) g.fillText('a little ' + second[0] + (third && third[1] > 0.12 ? ', ' + third[0] : ''), x1, y0 + 16 * dpr);
   // a mood map: left is dark, right is bright, up is energy
@@ -1329,8 +1285,7 @@ function emoLoop(){
           let who = null, best = 0.15;
           if (F && F[1]) { const n = mapPt(F[1]); PEOPLE.forEach(p => { const P = p.B.P; if (!P) return; const d = Math.hypot(P[0].x - n.x, P[0].y - n.y); if (d < best) { best = d; who = p; } }); }
           if (!who && PEOPLE.length === 1) who = PEOPLE[0];
-          if (who) { who.B.bs = bs; who.B.faceT = now; who.wink = who.wink || {}; winkCheck(now, F, bs, who.wink); }
-          else { EMO.lone = EMO.lone || {}; winkCheck(now, F, bs, EMO.lone); }
+          if (who) { who.B.bs = bs; who.B.faceT = now; }
         });
       } else if (EMO.pose) {
         const ts = Math.max(now, EMO.tsP + 1); EMO.tsP = ts;
@@ -1342,7 +1297,7 @@ function emoLoop(){
   requestAnimationFrame(emoLoop);
 }
 
-// ---------- slow jam: when the feeling reads sensual, the song turns into an over-the-top bedroom R&B groove ----------
+// ---------- slow jam instruments (currently not triggered by anything) ----------
 const JAM = {
   rhodes(m, t, vel, dur, pan){
     // a bell-like electric piano: a tine that rings and fades into a warm body
